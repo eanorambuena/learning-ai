@@ -56,12 +56,14 @@ make run file=basics/01_perceptron_mse.py
 │   │   ├── 24_v4_santiago2.8Mparams_20Mchars_mixedFP16.ipynb
 │   │   ├── 26_ezeiza9Mparams_50Mchars.ipynb
 │   │   ├── 26_v2_ezeiza9Mparams_50Mchars.ipynb
+│   │   ├── 26_v3_ezeiza6Mparams_50Mchars.ipynb
 │   │   ├── 25_cuda_test.ipynb
 │   │   ├── nlp_lib/            # Librería compartida
 │   │   │   └── __init__.py     # Word2VecLoader class
 │   │   └── checkpoints/        # Pesos guardados por modelo
 │   │       ├── ezeiza/         # Mejores pesos de Ezeiza
-│   │       └── ezeiza_v2/      # Mejores pesos de Ezeiza v2 (por val_loss)
+│   │       ├── ezeiza_v2/      # Mejores pesos de Ezeiza v2 (por val_loss)
+│   │       └── ezeiza_v3/      # Mejores pesos de Ezeiza v3 (por val_loss)
 │   └── myWord2Vec/             # Embeddings Word2Vec por versión
 │       ├── v1/                 # 11–15 original (gaianet/london, vocab 3K)
 │       ├── v2/                 # 15_v2 (gaianet/london, vocab 8K)
@@ -96,6 +98,7 @@ make run file=basics/01_perceptron_mse.py
 | 24_v4 | Santiago 20M mixedFP16 | 2.8M | 128 | 32 | 4 SA+FFN | v4 | 20M | NaN (crash) |
 | **26_ezeiza** | **Ezeiza 9.1M** | **9.1M** | **320** | **64** | **6 SA+FFN** | **v4** | **50M** | **?** (running) |
 | **26_v2_ezeiza** | **Ezeiza v2 (split sin fuga, `<unk>`)** | **9.1M** | **320** | **64** | **6 SA+FFN** | **v4+unk** | **50M** | **?** (reporta perplexity) |
+| **26_v3_ezeiza** | **Ezeiza v3 (v2 + weight tying + cosine decay)** | **~6.2M** | **320** | **64** | **6 SA+FFN** | **v4+unk** | **50M** | **?** (reporta perplexity) |
 
 ## Hallazgos clave
 

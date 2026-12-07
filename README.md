@@ -55,11 +55,13 @@ make run file=basics/01_perceptron_mse.py
 │   │   ├── 24_v3_santiago2.8Mparams_20Mchars_mini_transformer_colab.ipynb
 │   │   ├── 24_v4_santiago2.8Mparams_20Mchars_mixedFP16.ipynb
 │   │   ├── 26_ezeiza9Mparams_50Mchars.ipynb
+│   │   ├── 26_v2_ezeiza9Mparams_50Mchars.ipynb
 │   │   ├── 25_cuda_test.ipynb
 │   │   ├── nlp_lib/            # Librería compartida
 │   │   │   └── __init__.py     # Word2VecLoader class
 │   │   └── checkpoints/        # Pesos guardados por modelo
-│   │       └── ezeiza/         # Mejores pesos de Ezeiza
+│   │       ├── ezeiza/         # Mejores pesos de Ezeiza
+│   │       └── ezeiza_v2/      # Mejores pesos de Ezeiza v2 (por val_loss)
 │   └── myWord2Vec/             # Embeddings Word2Vec por versión
 │       ├── v1/                 # 11–15 original (gaianet/london, vocab 3K)
 │       ├── v2/                 # 15_v2 (gaianet/london, vocab 8K)
@@ -93,6 +95,7 @@ make run file=basics/01_perceptron_mse.py
 | **24_v3** | **Santiago 20M** | **2.8M** | **128** | **32** | **4 SA+FFN** | **v4** | **20M** | **~0.37** |
 | 24_v4 | Santiago 20M mixedFP16 | 2.8M | 128 | 32 | 4 SA+FFN | v4 | 20M | NaN (crash) |
 | **26_ezeiza** | **Ezeiza 9.1M** | **9.1M** | **320** | **64** | **6 SA+FFN** | **v4** | **50M** | **?** (running) |
+| **26_v2_ezeiza** | **Ezeiza v2 (split sin fuga, `<unk>`)** | **9.1M** | **320** | **64** | **6 SA+FFN** | **v4+unk** | **50M** | **?** (reporta perplexity) |
 
 ## Hallazgos clave
 
@@ -105,10 +108,10 @@ make run file=basics/01_perceptron_mse.py
 7. **LR constante > warmup para modelos chicos** — warmup fue contraproducente con 128-dim y 6 capas. LR constante (0.001) funciona mejor.
 8. **v4 embeddings** — wikitext-103 con vocab 9K, dim 128, sin filtro `len>1`. Word2VecLoader soporta multi-versión.
 9. **Word2VecLoader multi-versión** — `Word2VecLoader(version='v4')` resuelve path relativo a `__file__`, no CWD.
-10. **Overlapping windows con stride=1 maximiza datos** — cada char aparece en W ventanas; el modelo aprende de todas las posiciones sin costo extra de memoria.
+10. **Overlapping windows con stride=1 maximiza datos** — cada char aparece en W ventanas; el modelo aprende de todas las posiciones sin costo extra de memoria. **Pero** combinado con `train_test_split(shuffle=True)` filtra train→test: la ventana *t−1* (en train) contiene 63/64 targets de la ventana *t* (en test). Los test accuracy desde 23_v3 miden en buena parte memorización. 26_v2 separa train/val por bloques contiguos y reporta perplexity.
 11. **mixed_float16 en modelos <10M params causa NaN** — ReLU + -1e9 en float16 → inf + (-inf) = NaN. LossScaleOptimizer no puede rescatar forward pass corrupto. float32 es más simple y cabe en 6GB.
 12. **LossScaleOptimizer manual = kernel crash** — TF 2.20+ auto-wrap con mixed_float16. Hacerlo manual duplica el wrapper y silencia el crash.
-13. **Cache en disco (/tmp) con .cache() reduce I/O** — datasets de 50M chars con shuffle+batch se benefician de cachear el pipeline preprocesado.
+13. **Cache en disco (/tmp) con .cache() reduce I/O** — datasets de 50M chars con shuffle+batch se benefician de cachear el pipeline preprocesado. **Ojo:** `.shuffle().batch().cache()` congela el orden de la primera epoch; el cache va antes del shuffle.
 14. **Más datos > más parámetros (hasta saturación)** — Santiago 5M→20M chars subió accuracy de ~0.25 a ~0.37 con mismos 2.8M params. El límite de saturación está en ~10-15× los params en chars.
 15. **Depth Delusion: width > depth** — Para ~8M params, 6L×320d supera a 8L×256d. El gradiente se desvanece en capas profundas con poca dimensión.
 

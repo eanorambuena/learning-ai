@@ -57,13 +57,15 @@ make run file=basics/01_perceptron_mse.py
 │   │   ├── 26_ezeiza9Mparams_50Mchars.ipynb
 │   │   ├── 26_v2_ezeiza9Mparams_50Mchars.ipynb
 │   │   ├── 26_v3_ezeiza6Mparams_50Mchars.ipynb
+│   │   ├── 27_florianopolis6Mparams_50Mchars.ipynb
 │   │   ├── 25_cuda_test.ipynb
 │   │   ├── nlp_lib/            # Librería compartida
 │   │   │   └── __init__.py     # Word2VecLoader class
 │   │   └── checkpoints/        # Pesos guardados por modelo
 │   │       ├── ezeiza/         # Mejores pesos de Ezeiza
 │   │       ├── ezeiza_v2/      # Mejores pesos de Ezeiza v2 (por val_loss)
-│   │       └── ezeiza_v3/      # Mejores pesos de Ezeiza v3 (por val_loss)
+│   │       ├── ezeiza_v3/      # Mejores pesos de Ezeiza v3 (por val_loss)
+│   │       └── florianopolis/  # Mejores pesos + tokenizer.json de Florianópolis
 │   └── myWord2Vec/             # Embeddings Word2Vec por versión
 │       ├── v1/                 # 11–15 original (gaianet/london, vocab 3K)
 │       ├── v2/                 # 15_v2 (gaianet/london, vocab 8K)
@@ -99,6 +101,7 @@ make run file=basics/01_perceptron_mse.py
 | **26_ezeiza** | **Ezeiza 9.1M** | **9.1M** | **320** | **64** | **6 SA+FFN** | **v4** | **50M** | **?** (running) |
 | **26_v2_ezeiza** | **Ezeiza v2 (split sin fuga, `<unk>`)** | **9.1M** | **320** | **64** | **6 SA+FFN** | **v4+unk** | **50M** | **?** (reporta perplexity) |
 | **26_v3_ezeiza** | **Ezeiza v3 (v2 + weight tying + cosine decay)** | **~6.2M** | **320** | **64** | **6 SA+FFN** | **v4+unk** | **50M** | **?** (reporta perplexity) |
+| **27_florianopolis** | **Florianópolis (Ezeiza v3 + BPE a nivel de bytes)** | **~6.0M** | **320** | **64 tokens** | **6 SA+FFN** | **BPE 8K** | **50M** | **?** (reporta bits por byte) |
 
 ## Hallazgos clave
 
@@ -166,6 +169,8 @@ Nombres de aeropuertos/ciudades que marcan el avance geográfico hacia el paper 
 | 24_v3_santiago2.8M_20Mchars | 2.8M | 128 | 4 | 128 | 4 | 32 | 128 | 20M | ~1 h |
 | 24_v4_santiago2.8M_20Mchars_mixedFP16 | 2.8M | 128 | 4 | 128 | 4 | 32 | 128 | 20M | crash (NaN) |
 | **26_ezeiza9.1M_50Mchars** | **9.1M** | **320** | **6** | **640** | **8** | **64** | **64** | **50M** | **~3 h/epoch** |
+| 26_v3_ezeiza6M_50Mchars | ~6.2M | 320 | 6 | 640 | 8 | 64 | 64 | 50M | — |
+| **27_florianopolis6M_50Mchars** (BPE bytes, vocab 8192) | **~6.0M** | **320** | **6** | **640** | **8** | **64** | **64** | **50M** | — |
 
 ### Fase 2: SLMs (próximos)
 

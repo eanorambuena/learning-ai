@@ -10,3 +10,4 @@ datasets>=2.0
 plotly>=5.0
 pydot>=4.0
 graphviz>=0.21
+tokenizers>=0.15

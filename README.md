@@ -57,7 +57,7 @@ make run file=basics/01_perceptron_mse.py
 │   │   ├── 26_ezeiza9Mparams_50Mchars.ipynb
 │   │   ├── 26_v2_ezeiza9Mparams_50Mchars.ipynb
 │   │   ├── 26_v3_ezeiza6Mparams_50Mchars.ipynb
-│   │   ├── 27_florianopolis6Mparams_50Mchars.ipynb
+│   │   ├── 27_florianopolis6Mparams_200Mchars.ipynb
 │   │   ├── 25_cuda_test.ipynb
 │   │   ├── nlp_lib/            # Librería compartida
 │   │   │   └── __init__.py     # Word2VecLoader class
@@ -170,7 +170,7 @@ Nombres de aeropuertos/ciudades que marcan el avance geográfico hacia el paper 
 | 24_v4_santiago2.8M_20Mchars_mixedFP16 | 2.8M | 128 | 4 | 128 | 4 | 32 | 128 | 20M | crash (NaN) |
 | **26_ezeiza9.1M_50Mchars** | **9.1M** | **320** | **6** | **640** | **8** | **64** | **64** | **50M** | **~3 h/epoch** |
 | 26_v3_ezeiza6M_50Mchars | ~6.2M | 320 | 6 | 640 | 8 | 64 | 64 | 50M | — |
-| **27_florianopolis6M_50Mchars** (BPE bytes, vocab 8192) | **~6.0M** | **320** | **6** | **640** | **8** | **64** | **64** | **50M** | — |
+| **27_florianopolis6M_200Mchars** (BPE bytes, vocab 8192) | **~6.0M** | **320** | **6** | **640** | **8** | **256** | **64** | **200M** | — |
 
 ### Fase 2: SLMs (próximos)
 

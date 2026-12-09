@@ -102,6 +102,7 @@ make run file=basics/01_perceptron_mse.py
 | **26_v2_ezeiza** | **Ezeiza v2 (split sin fuga, `<unk>`)** | **9.1M** | **320** | **64** | **6 SA+FFN** | **v4+unk** | **50M** | **?** (reporta perplexity) |
 | **26_v3_ezeiza** | **Ezeiza v3 (v2 + weight tying + cosine decay)** | **~6.2M** | **320** | **64** | **6 SA+FFN** | **v4+unk** | **50M** | **?** (reporta perplexity) |
 | **27_florianopolis** | **Florianópolis (Ezeiza v3 + BPE a nivel de bytes)** | **~6.0M** | **320** | **64 tokens** | **6 SA+FFN** | **BPE 8K** | **50M** | **?** (reporta bits por byte) |
+| **27_v3_florianopolis** | **Florianópolis v3 (texto limpio, 6 epochs)** | **~8.9M** | **360** | **256 tokens** | **6 SA+FFN** | **BPE 8K** | **400M** | **0.351** (val, 1.3459 bits/byte) |
 
 ## Hallazgos clave
 
@@ -171,6 +172,7 @@ Nombres de aeropuertos/ciudades que marcan el avance geográfico hacia el paper 
 | **26_ezeiza9.1M_50Mchars** | **9.1M** | **320** | **6** | **640** | **8** | **64** | **64** | **50M** | **~3 h/epoch** |
 | 26_v3_ezeiza6M_50Mchars | ~6.2M | 320 | 6 | 640 | 8 | 64 | 64 | 50M | — |
 | **27_florianopolis6M_200Mchars** (BPE bytes, vocab 8192) | **~6.0M** | **320** | **6** | **640** | **8** | **256** | **64** | **200M** | — |
+| **27_v3_florianopolis9M_400Mchars** (BPE bytes, vocab 8192) | **~8.9M** | **360** | **6** | **1080** | **8** | **256** | **64** | **400M** | **~35 min/epoch** (RTX PRO 2000) |
 
 ### Fase 2: SLMs (próximos)
 

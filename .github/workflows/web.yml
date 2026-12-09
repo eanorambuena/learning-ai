@@ -1,0 +1,79 @@
+name: Web (TF.js) → GitHub Pages
+
+# Convierte los mejores modelos a TensorFlow.js y publica la web en GitHub Pages.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - 'notebooks/nlp/checkpoints/**'
+      - 'notebooks/myWord2Vec/v4/**'
+      - '.github/workflows/web.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Instalar TensorFlow + converter de TF.js
+        # tensorflowjs pide tensorflow-decision-forests y jax, que no hacen falta (y TFDF no existe
+        # para TF 2.21): se instala sin dependencias y web/tfjs_convert.py reemplaza esos imports.
+        run: |
+          pip install tensorflow==2.21.0 numpy h5py setuptools==81.0.0 packaging six
+          pip install --no-deps tensorflowjs==4.22.0 tensorflow_hub==0.16.1 tf_keras==2.22.0
+
+      - name: Exportar modelos
+        run: python web/export_models.py
+
+      - name: Smoke test del BPE en JS contra tokenizers
+        run: |
+          pip install tokenizers
+          python - <<'EOF'
+          import json, subprocess
+          from tokenizers import Tokenizer
+          tok = 'web/site/models/florianopolis/tokenizer.json'
+          t = Tokenizer.from_file(tok)
+          xs = ["The band released their first album in", "Gamatia's 19th-century café — 1,000 km² don't"]
+          js = """import fs from 'fs'; import { ByteLevelBPE } from './web/site/bpe.mjs';
+          const t = new ByteLevelBPE(JSON.parse(fs.readFileSync('%s')));
+          console.log(JSON.stringify(%s.map(x => t.encode(x))));""" % (tok, json.dumps(xs))
+          open('web/site/bpe.mjs', 'w').write(open('web/site/bpe.js').read())
+          open('check.mjs', 'w').write(js)
+          got = json.loads(subprocess.check_output(['node', 'check.mjs']))
+          want = [t.encode(x).ids for x in xs]
+          assert got == want, (got, want)
+          print('BPE JS == tokenizers ✔')
+          EOF
+          rm web/site/bpe.mjs check.mjs
+
+      - run: touch web/site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

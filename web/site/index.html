@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>learning-ai · modelos de lenguaje caseros</title>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<style>
+  :root { --bg:#fafaf8; --fg:#1c1c1a; --mute:#6b6a65; --line:#e3e1da; --card:#fff; --accent:#c8553d; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161614; --fg:#ecebe6; --mute:#9a988f; --line:#2c2b28; --card:#1e1d1b; --accent:#e07a5f; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .sub { color: var(--mute); margin: 0 0 28px; }
+  textarea { width:100%; min-height:72px; padding:12px; font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:8px; resize:vertical; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 18px; }
+  .chip { font-size:13px; padding:4px 10px; border:1px solid var(--line); border-radius:999px; background:none; color:var(--mute); cursor:pointer; }
+  .chip:hover { color:var(--fg); border-color:var(--mute); }
+  .controls { display:flex; flex-wrap:wrap; gap:20px; align-items:center; margin-bottom:26px; }
+  .controls label { font-size:14px; color:var(--mute); display:flex; gap:8px; align-items:center; }
+  .controls output { font-variant-numeric: tabular-nums; color:var(--fg); min-width:2.5ch; }
+  #go { margin-left:auto; padding:10px 22px; font:inherit; font-weight:600; color:#fff; background:var(--accent); border:0; border-radius:8px; cursor:pointer; }
+  #models { display:grid; gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  .card header { display:flex; justify-content:space-between; align-items:center; }
+  .tag { font-size:12px; color:var(--accent); border:1px solid currentColor; border-radius:999px; padding:1px 9px; }
+  .meta { margin:4px 0 10px; font-size:13px; color:var(--mute); }
+  .out { margin:0; white-space:pre-wrap; min-height:1.5em; font-family: ui-serif, Georgia, serif; font-size:17px; }
+  footer { margin-top:30px; font-size:13px; color:var(--mute); }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Modelos de lenguaje caseros</h1>
+  <p class="sub">Transformers chicos entrenados desde cero en una RTX 3060 con WikiText. Corren en tu navegador con TensorFlow.js. Santiago es nuestro "Haiku", Ezeiza nuestro "Sonnet" y Florianópolis nuestro "Opus".</p>
+
+  <textarea id="prompt">The band released their first album in</textarea>
+  <div class="chips">
+    <button class="chip">The history of the city begins in</button>
+    <button class="chip">The band released their first album in</button>
+    <button class="chip">During the war, the army</button>
+    <button class="chip">The species is found in</button>
+    <button class="chip">In 1990 the president of the United States</button>
+  </div>
+
+  <div class="controls">
+    <label>temperatura <input id="temp" type="range" min="0.1" max="1.5" step="0.1" value="0.8"><output id="temp-v"></output></label>
+    <label>top-k <input id="topk" type="range" min="1" max="100" step="1" value="40"><output id="topk-v"></output></label>
+    <label>palabras <input id="n" type="range" min="10" max="120" step="10" value="40"><output id="n-v"></output></label>
+    <button id="go">Generar</button>
+  </div>
+
+  <section id="models"></section>
+
+  <footer>
+    <span id="status"></span> ·
+    <a href="https://github.com/eanorambuena/learning-ai/tree/main/notebooks/nlp">notebooks</a>
+  </footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

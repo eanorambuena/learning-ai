@@ -2,3 +2,5 @@ __pycache__/
 *.pyc
 *.pyo
 .env
+# modelos TF.js generados (los construye GitHub Actions)
+web/site/models/

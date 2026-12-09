@@ -1,0 +1,243 @@
+"""Exporta los mejores modelos (Santiago, Ezeiza, Florianópolis) a TF.js.
+
+Uso:  python web/export_models.py [--out web/site/models] [--only ezeiza_v4 florianopolis]
+Requiere: tensorflow y tensorflowjs (solo se usa su converter).
+
+Para cada modelo:
+  1. arma la arquitectura (igual a los notebooks 24_v4, 26_v4, 27 y 28) y carga los pesos *_noopt;
+  2. lo guarda como SavedModel con una firma `ids -> logits del último token`;
+  3. llama a tensorflowjs_converter (graph model, pesos en float16 para pesar la mitad);
+  4. copia el vocabulario (palabras) o el tokenizer.json (BPE) al lado.
+"""
+import argparse, json, os, pathlib, shutil, subprocess, sys, tempfile
+
+os.environ.setdefault('CUDA_VISIBLE_DEVICES', '')   # CPU: no molestar a la GPU
+os.environ.setdefault('TF_CPP_MIN_LOG_LEVEL', '2')
+import numpy as np
+import tensorflow as tf
+from tensorflow import keras
+from tensorflow.keras import layers
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+CKPT = ROOT / 'notebooks' / 'nlp' / 'checkpoints'
+W2V = ROOT / 'notebooks' / 'myWord2Vec' / 'v4'
+
+
+# ---------- arquitectura ----------
+def positional_encoding(seq_len, d_model):
+    pos = np.arange(seq_len)[:, np.newaxis]
+    i = np.arange(d_model)[np.newaxis, :]
+    angles = pos / np.power(10000, (2 * (i // 2)) / np.float32(d_model))
+    pe = np.zeros_like(angles)
+    pe[:, 0::2] = np.sin(angles[:, 0::2])
+    pe[:, 1::2] = np.cos(angles[:, 1::2])
+    return tf.cast(pe[np.newaxis, :, :], tf.float32)
+
+
+class CausalSelfAttention(layers.Layer):
+    def __init__(self, embed_dim, num_heads=4, dropout_rate=0.1):
+        super().__init__()
+        self.num_heads, self.head_dim = num_heads, embed_dim // num_heads
+        self.Wq = layers.Dense(embed_dim, use_bias=False)
+        self.Wk = layers.Dense(embed_dim, use_bias=False)
+        self.Wv = layers.Dense(embed_dim, use_bias=False)
+        self.Wo = layers.Dense(embed_dim, use_bias=False)
+        self.dropout = layers.Dropout(dropout_rate)
+
+    def call(self, x):
+        B, T = tf.shape(x)[0], tf.shape(x)[1]
+        def heads(t): return tf.transpose(tf.reshape(t, (B, T, self.num_heads, self.head_dim)), [0, 2, 1, 3])
+        Q, K, V = heads(self.Wq(x)), heads(self.Wk(x)), heads(self.Wv(x))
+        scores = tf.matmul(Q, K, transpose_b=True) / tf.sqrt(tf.cast(self.head_dim, tf.float32))
+        mask = tf.reshape(tf.linalg.band_part(tf.ones((T, T)), -1, 0), (1, 1, T, T))
+        # Igual que `scores * mask + (1 - mask) * -1e9` del entrenamiento, pero con tf.where:
+        # en float16, -1e9 pasa a -inf y 0 * -inf = NaN. Con where no se multiplica.
+        scores = tf.where(mask > 0, scores, -1e9)
+        att = self.dropout(tf.nn.softmax(scores, axis=-1))
+        ctx = tf.reshape(tf.transpose(tf.matmul(att, V), [0, 2, 1, 3]), (B, T, self.num_heads * self.head_dim))
+        return self.Wo(ctx)
+
+
+class TransformerBlock(layers.Layer):
+    def __init__(self, embed_dim, num_heads=4, ff_dim=128, dropout_rate=0.1):
+        super().__init__()
+        self.attention = CausalSelfAttention(embed_dim, num_heads, dropout_rate)
+        self.norm1 = layers.LayerNormalization(epsilon=1e-6)
+        self.norm2 = layers.LayerNormalization(epsilon=1e-6)
+        self.ffn = keras.Sequential([layers.Dense(ff_dim, activation='relu'), layers.Dense(embed_dim), layers.Dropout(dropout_rate)])
+
+    def call(self, x):
+        x = x + self.attention(self.norm1(x))
+        return x + self.ffn(self.norm2(x))
+
+
+class TiedOutput(layers.Layer):
+    def __init__(self, embedding_layer, vocab_size, **kwargs):
+        super().__init__(**kwargs)
+        self.embedding, self.vocab_size = embedding_layer, vocab_size
+
+    def build(self, input_shape):
+        self.bias = self.add_weight(shape=(self.vocab_size,), initializer='zeros', name='bias')
+
+    def call(self, x):
+        logits = tf.matmul(x, self.embedding.embeddings, transpose_b=True)
+        return logits * (1.0 / np.sqrt(self.embedding.output_dim)) + self.bias
+
+
+class MiniTransformer(keras.Model):
+    def __init__(self, embedding_layer, vocab_size, embed_dim, seq_len, num_heads, num_layers, ff_dim, name):
+        super().__init__(name=name)
+        self.seq_len = seq_len
+        self.embedding = embedding_layer
+        self.proj = layers.Dense(embed_dim)
+        self.pos_encoding = positional_encoding(seq_len, embed_dim)
+        self.emb_dropout = layers.Dropout(0.1)
+        self.blocks = [TransformerBlock(embed_dim, num_heads, ff_dim) for _ in range(num_layers)]
+        self.out_proj = layers.Dense(embedding_layer.output_dim, use_bias=False)
+        self.out = TiedOutput(embedding_layer, vocab_size)
+
+    def call(self, inputs):
+        x = self.proj(self.embedding(inputs))
+        x = self.emb_dropout(x + self.pos_encoding[:, :tf.shape(x)[1], :])
+        for block in self.blocks:
+            x = block(x)
+        return tf.cast(self.out(self.out_proj(x)), tf.float32)
+
+
+class SantiagoTransformer(keras.Model):
+    def __init__(self, vocab_size, embed_dim=128, seq_len=32, num_heads=4, num_layers=4, ff_dim=128):
+        super().__init__(name='santiago')
+        self.seq_len = seq_len
+        self.embedding = layers.Embedding(vocab_size, embed_dim)
+        self.pos_encoding = positional_encoding(seq_len, embed_dim)
+        self.blocks = [TransformerBlock(embed_dim, num_heads, ff_dim) for _ in range(num_layers)]
+        self.out = layers.Dense(vocab_size)
+
+    def call(self, inputs):
+        x = self.embedding(inputs) + self.pos_encoding
+        for block in self.blocks:
+            x = block(x)
+        return self.out(x)
+
+
+def pick(d, stem):
+    for f in [d / f'{stem}_noopt.weights.h5', d / f'{stem}.weights.h5']:
+        if f.exists():
+            return f
+    return None
+
+
+def build_mini(vocab_size, window, name, weights, emb_dim=128, embed_dim=320, heads=8, n_layers=6, ff=640):
+    m = MiniTransformer(layers.Embedding(vocab_size, emb_dim), vocab_size, embed_dim, window, heads, n_layers, ff, name)
+    m(np.zeros((1, window), dtype=np.int32))
+    m.load_weights(str(weights))
+    return m
+
+
+def build_santiago(vocab_size, weights):
+    m = SantiagoTransformer(vocab_size)
+    m(np.zeros((1, 32), dtype=np.int32))
+    m.load_weights(str(weights))
+    return m
+
+
+# ---------- qué se exporta ----------
+def word_vocab():
+    v = np.load(W2V / 'text_vocab.npy', allow_pickle=True).item()
+    n = np.load(W2V / 'target_embeddings.npy', mmap_mode='r').shape[0]
+    words = [''] * n
+    for w, i in v.items():
+        words[int(i)] = w
+    return words   # id -> palabra (Ezeiza agrega <unk> = id n)
+
+
+def specs():
+    out = []
+    words = word_vocab()
+    n = len(words)
+
+    w = CKPT / '24_v3' / '24_v2_best.weights.h5'   # pesos de 24_v4 (ppl 67)
+    if w.exists():
+        out.append(dict(id='santiago', title='Santiago v4', role='Haiku', tokens='words', window=32,
+                        fixed_window=True, unk=None, vocab=words,
+                        make=lambda w=w: build_santiago(n, w)))
+
+    w = pick(CKPT / 'ezeiza_v4', 'ezeiza_v4_best')
+    if w:
+        out.append(dict(id='ezeiza_v4', title='Ezeiza v4', role='Sonnet', tokens='words', window=256,
+                        fixed_window=False, unk=n, vocab=words + ['<unk>'],
+                        make=lambda w=w: build_mini(n + 1, 256, 'ezeiza_v4', w)))
+
+    for d, title, kw in [('florianopolis', 'Florianópolis v1', {}),
+                         ('florianopolis_v2', 'Florianópolis v2', dict(embed_dim=384, ff=1024)),
+                         ('florianopolis_v3', 'Florianópolis v3', dict(embed_dim=384, ff=1024))]:
+        w = pick(CKPT / d, f'{d}_best')
+        tok = CKPT / d / 'tokenizer.json'
+        if w and tok.exists():
+            vs = len(json.load(open(tok, encoding='utf-8'))['model']['vocab'])
+            out.append(dict(id=d, title=title, role='Opus', tokens='bpe', window=256, fixed_window=False,
+                            unk=None, tokenizer=tok,
+                            make=lambda w=w, vs=vs, d=d, kw=kw: build_mini(vs, 256, d, w, **kw)))
+    return out
+
+
+def export(spec, out_dir, quantize=True):
+    model = spec['make']()
+    params = model.count_params()
+    print(f"== {spec['id']}: {params:,} params", flush=True)
+    W = spec['window']
+
+    # Forma fija (1, W): con forma dinámica, TF.js daba otros logits. Los ids van alineados a la
+    # izquierda y rellenos con 0 a la derecha; la máscara causal hace que el relleno no influya.
+    # `n` = cuántos ids reales hay, y se devuelven los logits de la posición n-1.
+    # (Santiago se entrenó con relleno a la izquierda: la web le pasa la ventana llena y n = W.)
+    class Wrapper(tf.Module):
+        def __init__(self, m):
+            super().__init__()
+            self.m = m
+
+        @tf.function(input_signature=[tf.TensorSpec((1, W), tf.int32, name='ids'),
+                                      tf.TensorSpec((), tf.int32, name='n')])
+        def serve(self, ids, n):
+            return {'logits': self.m(ids, training=False)[:, n - 1, :]}
+
+    wrapper = Wrapper(model)
+    check = np.zeros((1, W), np.int32)
+    check[0, :32] = np.arange(1, 33)
+    ref = wrapper.serve(tf.constant(check), tf.constant(32))['logits'].numpy()[0]
+    plain = model(check[:, :32], training=False)[0, -1].numpy() if not spec['fixed_window'] else ref
+    print(f'   max |padded - sin padding| = {np.abs(ref - plain).max():.2e}', flush=True)
+
+    dst = out_dir / spec['id']
+    shutil.rmtree(dst, ignore_errors=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        tf.saved_model.save(wrapper, tmp, signatures={'serving_default': wrapper.serve})
+        cmd = [sys.executable, str(pathlib.Path(__file__).with_name('tfjs_convert.py')),
+               '--input_format=tf_saved_model', '--output_format=tfjs_graph_model',
+               '--signature_name=serving_default', '--saved_model_tags=serve']
+        if quantize:
+            cmd.append('--quantize_float16=*')
+        subprocess.run(cmd + [tmp, str(dst)], check=True)
+
+    if spec['tokens'] == 'words':
+        json.dump(spec['vocab'], open(dst / 'vocab.json', 'w', encoding='utf-8'), ensure_ascii=False)
+    else:
+        shutil.copy(spec['tokenizer'], dst / 'tokenizer.json')
+    meta = {k: spec[k] for k in ['id', 'title', 'role', 'tokens', 'window', 'fixed_window', 'unk']}
+    meta['params'] = params
+    # logits de referencia para ids 1..32: la web puede comparar y verificar la conversión
+    meta['check'] = {'ids': list(range(1, 33)), 'top5': [int(i) for i in np.argsort(ref)[-5:][::-1]]}
+    return meta
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', default=str(ROOT / 'web' / 'site' / 'models'))
+    ap.add_argument('--only', nargs='*')
+    ap.add_argument('--no-quantize', action='store_true')
+    a = ap.parse_args()
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    metas = [export(s, out, not a.no_quantize) for s in specs() if not a.only or s['id'] in a.only]
+    json.dump(metas, open(out / 'models.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    print('OK ->', out, [m['id'] for m in metas])

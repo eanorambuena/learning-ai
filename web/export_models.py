@@ -169,8 +169,8 @@ def specs():
                         make=lambda w=w: build_mini(n + 1, 256, 'ezeiza_v4', w)))
 
     for d, title, kw in [('florianopolis', 'Florianópolis v1', {}),
-                         ('florianopolis_v2', 'Florianópolis v2', dict(embed_dim=384, ff=1024)),
-                         ('florianopolis_v3', 'Florianópolis v3', dict(embed_dim=384, ff=1024))]:
+                         ('florianopolis_v2', 'Florianópolis v2', dict(embed_dim=448, ff=1344)),
+                         ('florianopolis_v3', 'Florianópolis v3', dict(embed_dim=360, ff=1080))]:
         w = pick(CKPT / d, f'{d}_best')
         tok = CKPT / d / 'tokenizer.json'
         if w and tok.exists():

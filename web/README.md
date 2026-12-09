@@ -14,4 +14,4 @@ python web/export_models.py
 cd web/site && python -m http.server 8000   # http://localhost:8000
 ```
 
-Los modelos se exportan con forma fija `(1, ventana)` más un entero `n` con el largo real del texto: con forma dinámica, TF.js daba otros logits. `models.json` guarda el top-5 de Keras para los ids 1..32, así se puede comprobar que TF.js da lo mismo (se comprobó: es igual en los tres modelos).
+Los modelos se exportan con forma fija `(1, ventana)` más un entero `n` con el largo real del texto: con forma dinámica, TF.js daba otros logits. `models.json` guarda el top-5 de Keras para los ids 1..32, así se puede comprobar que TF.js da lo mismo (se comprobó: es igual en todos los modelos).

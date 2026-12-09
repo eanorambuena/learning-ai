@@ -1,6 +1,6 @@
 # Web: los modelos en el navegador (TensorFlow.js)
 
-- `export_models.py`: arma Santiago v4, Ezeiza v4 y Florianópolis (v1, y v2/v3 si sus pesos y su `tokenizer.json` existen), carga los pesos `*_noopt` y los convierte con `tensorflowjs_converter` a graph models en float16, que quedan en `site/models/`.
+- `export_models.py`: arma Santiago v4, Ezeiza v4 y Florianópolis (v1, y v2/v3/v4 si sus pesos y su `tokenizer.json` existen), carga los pesos `*_noopt` y los convierte con `tensorflowjs_converter` a graph models en float16, que quedan en `site/models/`.
 - `tfjs_convert.py`: wrapper del converter que evita los imports de `tensorflow_decision_forests` y `jax`, que no hacen falta.
 - `site/`: página estática. `bpe.js` reimplementa el BPE byte-level de `tokenizers` y `app.js` genera texto con temperatura y top-k.
 - `.github/workflows/web.yml`: exporta los modelos y publica `site/` en GitHub Pages en cada push que toque los pesos o la web.

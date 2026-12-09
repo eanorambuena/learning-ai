@@ -85,23 +85,33 @@ class TiedOutput(layers.Layer):
 
 
 class MiniTransformer(keras.Model):
-    def __init__(self, embedding_layer, vocab_size, embed_dim, seq_len, num_heads, num_layers, ff_dim, name):
+    # full_emb=True (Florianópolis v4+): tabla a dim completa, sin proj/out_proj, escala √d y LayerNorm final
+    def __init__(self, embedding_layer, vocab_size, embed_dim, seq_len, num_heads, num_layers, ff_dim, name,
+                 full_emb=False):
         super().__init__(name=name)
         self.seq_len = seq_len
+        self.embed_dim = embed_dim
+        self.full_emb = full_emb
         self.embedding = embedding_layer
-        self.proj = layers.Dense(embed_dim)
+        if not full_emb:
+            self.proj = layers.Dense(embed_dim)
         self.pos_encoding = positional_encoding(seq_len, embed_dim)
         self.emb_dropout = layers.Dropout(0.1)
         self.blocks = [TransformerBlock(embed_dim, num_heads, ff_dim) for _ in range(num_layers)]
-        self.out_proj = layers.Dense(embedding_layer.output_dim, use_bias=False)
+        if full_emb:
+            self.final_norm = layers.LayerNormalization(epsilon=1e-6)
+        else:
+            self.out_proj = layers.Dense(embedding_layer.output_dim, use_bias=False)
         self.out = TiedOutput(embedding_layer, vocab_size)
 
     def call(self, inputs):
-        x = self.proj(self.embedding(inputs))
+        x = self.embedding(inputs)
+        x = x * tf.sqrt(tf.cast(self.embed_dim, x.dtype)) if self.full_emb else self.proj(x)
         x = self.emb_dropout(x + self.pos_encoding[:, :tf.shape(x)[1], :])
         for block in self.blocks:
             x = block(x)
-        return tf.cast(self.out(self.out_proj(x)), tf.float32)
+        x = self.final_norm(x) if self.full_emb else self.out_proj(x)
+        return tf.cast(self.out(x), tf.float32)
 
 
 class SantiagoTransformer(keras.Model):
@@ -127,8 +137,12 @@ def pick(d, stem):
     return None
 
 
-def build_mini(vocab_size, window, name, weights, emb_dim=128, embed_dim=320, heads=8, n_layers=6, ff=640):
-    m = MiniTransformer(layers.Embedding(vocab_size, emb_dim), vocab_size, embed_dim, window, heads, n_layers, ff, name)
+def build_mini(vocab_size, window, name, weights, emb_dim=128, embed_dim=320, heads=8, n_layers=6, ff=640,
+               full_emb=False):
+    if full_emb:
+        emb_dim = embed_dim
+    m = MiniTransformer(layers.Embedding(vocab_size, emb_dim), vocab_size, embed_dim, window, heads, n_layers, ff, name,
+                        full_emb=full_emb)
     m(np.zeros((1, window), dtype=np.int32))
     m.load_weights(str(weights))
     return m
@@ -171,7 +185,7 @@ def specs():
     for d, title, kw in [('florianopolis', 'Florianópolis v1', {}),
                          ('florianopolis_v2', 'Florianópolis v2', dict(embed_dim=448, ff=1344)),
                          ('florianopolis_v3', 'Florianópolis v3', dict(embed_dim=360, ff=1080)),
-                         ('florianopolis_v4', 'Florianópolis v4', dict(embed_dim=360, ff=1080))]:
+                         ('florianopolis_v4', 'Florianópolis v4', dict(embed_dim=360, ff=1080, full_emb=True))]:
         w = pick(CKPT / d, f'{d}_best')
         tok = CKPT / d / 'tokenizer.json'
         if w and tok.exists():

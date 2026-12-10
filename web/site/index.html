@@ -35,6 +35,7 @@
   th { color:var(--mute); font-weight:500; font-size:13px; }
   td.best { color:var(--accent); font-weight:600; }
   td.na { color:var(--mute); }
+  #lit td, #lit th { text-align:left; white-space:normal; }
   footer { margin-top:30px; font-size:13px; color:var(--mute); }
   a { color: inherit; }
 </style>
@@ -70,6 +71,36 @@
       <b>LAMBADA</b>: % de pasajes donde adivina exacta la última palabra.</p>
     <div class="scroll"><table id="bench-table"></table></div>
     <p class="meta" id="bench-meta"></p>
+  </section>
+
+  <section id="lit">
+    <h2>Literatura</h2>
+    <p class="sub">Los papers en los que se basa cada decisión de los modelos.</p>
+    <div class="scroll"><table>
+      <tr><th>Paper</th><th>Para qué lo usamos</th></tr>
+      <tr><td><a href="https://arxiv.org/abs/1301.3781">Mikolov et al. 2013</a> (word2vec)</td><td>embeddings de palabras (notebooks 11–17)</td></tr>
+      <tr><td><a href="https://arxiv.org/abs/1409.0473">Bahdanau et al. 2015</a></td><td>RNN + atención (20)</td></tr>
+      <tr><td><a href="https://arxiv.org/abs/1211.5063">Pascanu et al. 2013</a></td><td>gradient clipping</td></tr>
+      <tr><td><a href="https://arxiv.org/abs/1706.03762">Vaswani et al. 2017</a>, <i>Attention Is All You Need</i></td><td>self-attention, encoding posicional, meta del roadmap</td></tr>
+      <tr><td><a href="https://arxiv.org/abs/1607.06450">Ba et al. 2016</a> · <a href="https://arxiv.org/abs/2002.04745">Xiong et al. 2020</a></td><td>LayerNorm; pre-norm para entrenar más capas</td></tr>
+      <tr><td><a href="https://arxiv.org/abs/1412.6980">Kingma &amp; Ba 2015</a> · <a href="https://arxiv.org/abs/1711.05101">Loshchilov &amp; Hutter 2019</a></td><td>Adam; AdamW (Florianópolis v4/v5)</td></tr>
+      <tr><td><a href="https://arxiv.org/abs/1608.03983">Loshchilov &amp; Hutter 2017</a> · <a href="https://arxiv.org/abs/1706.02677">Goyal et al. 2017</a></td><td>decaimiento coseno; warmup lineal</td></tr>
+      <tr><td><a href="https://arxiv.org/abs/1608.05859">Press &amp; Wolf 2017</a></td><td>weight tying (Ezeiza v3+)</td></tr>
+      <tr><td><a href="https://arxiv.org/abs/1508.07909">Sennrich et al. 2016</a> · Radford et al. 2019 (GPT-2)</td><td>BPE; BPE a nivel de bytes (Florianópolis)</td></tr>
+      <tr><td><a href="https://arxiv.org/abs/1711.03953">Yang et al. 2018</a> · <a href="https://arxiv.org/abs/2404.07647">Godey et al. 2024</a></td><td>softmax bottleneck: quitarlo en v4 explica el salto en LAMBADA</td></tr>
+      <tr><td>Liu, Bauer &amp; Manning 2025, <i>Drop Dropout</i></td><td>sin dropout en v4/v5</td></tr>
+      <tr><td><a href="https://arxiv.org/abs/2001.08361">Kaplan et al. 2020</a></td><td>LR automático de v5</td></tr>
+      <tr><td><a href="https://arxiv.org/abs/2203.15556">Hoffmann et al. 2022</a> (Chinchilla)</td><td>tamaño de v5 (~20 tokens por parámetro)</td></tr>
+      <tr><td><a href="https://arxiv.org/abs/2305.16264">Muennighoff et al. 2023</a></td><td>repetir datos hasta ~4 epochs (v5)</td></tr>
+      <tr><td><a href="https://arxiv.org/abs/1710.03740">Micikevicius et al. 2018</a> · <a href="https://arxiv.org/abs/1905.12322">Kalamkar et al. 2019</a></td><td>fp16 (NaN en Santiago v4); bf16 (v5)</td></tr>
+      <tr><td><a href="https://arxiv.org/abs/2601.20994">The Depth Delusion, 2026</a></td><td>ancho &gt; profundidad (Ezeiza)</td></tr>
+      <tr><td><a href="https://arxiv.org/abs/1609.07843">Merity et al. 2017</a> · <a href="https://arxiv.org/abs/1606.06031">Paperno et al. 2016</a> · <a href="https://arxiv.org/abs/1912.00582">Warstadt et al. 2020</a></td><td>WikiText-103, LAMBADA, BLiMP (datos y benchmarks)</td></tr>
+    </table></div>
+    <p class="meta">Para leer después: <a href="https://arxiv.org/abs/2509.14786">Pre-training under infinite compute</a> ·
+      <a href="https://arxiv.org/abs/2605.01640">Prescriptive Scaling Laws for Data Constrained Training</a> ·
+      <a href="https://arxiv.org/abs/2512.20877">Architectural Trade-offs in Small LMs</a> ·
+      <a href="https://arxiv.org/abs/2602.02522">IMU-1</a> ·
+      <a href="https://arxiv.org/abs/2606.22189">L20-Edu-135M</a></p>
   </section>
 
   <footer>

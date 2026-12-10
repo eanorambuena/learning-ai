@@ -41,17 +41,36 @@ async function prefetch() {
   }
 }
 
+// Caché persistente de los archivos del modelo (Cache Storage): se guardan al bajarlos y en la próxima visita
+// solo se revalidan con su ETag (304 = sin descarga). Si un modelo se reexporta, el ETag cambia y se baja de nuevo.
+const MODEL_CACHE = 'models-v1';
+async function cachedFetch(url, init) {
+  let cache;
+  try { cache = await caches.open(MODEL_CACHE); } catch { return fetch(url, init); }   // sin Cache Storage (p. ej. http)
+  const hit = await cache.match(url);
+  const etag = hit?.headers.get('ETag');
+  try {
+    const res = await fetch(url, { ...init, cache: 'no-store', headers: etag ? { 'If-None-Match': etag } : {} });
+    if (res.status === 304 && hit) return hit;
+    if (res.ok) { cache.put(url, res.clone()).catch(() => {}); return res; }
+    return hit || res;
+  } catch (e) {
+    if (hit) return hit;   // sin red: usar lo guardado
+    throw e;
+  }
+}
+
 async function loadModel(meta) {
   setLoadState(meta, 'descargando…');
   const base = `models/${meta.id}/`;
-  const model = await tf.loadGraphModel(base + 'model.json');
+  const model = await tf.loadGraphModel(base + 'model.json', { fetchFunc: cachedFetch });
   let encode, decode;
   if (meta.tokens === 'bpe') {
-    const bpe = new ByteLevelBPE(await (await fetch(base + 'tokenizer.json')).json());
+    const bpe = new ByteLevelBPE(await (await cachedFetch(base + 'tokenizer.json')).json());
     encode = t => bpe.encode(t);
     decode = ids => bpe.decode(ids);
   } else {
-    const words = await (await fetch(base + 'vocab.json')).json();
+    const words = await (await cachedFetch(base + 'vocab.json')).json();
     const index = new Map(words.map((w, i) => [w, i]).filter(([w]) => w));
     encode = text => {
       const ids = [];

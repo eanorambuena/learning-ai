@@ -148,7 +148,7 @@ RTX 3060 (6 GB VRAM) con NVIDIA driver 555.97, CUDA 12.5.
 
 **Problema conocido:** `WARMUP_STEPS` + post-norm con 6+ capas causa estancamiento. Pre-norm + `clipnorm` + LR constante lo resuelve.
 
-## Roadmap: De MicroLM a Transformer Base
+## Roadmap: De MicroLM a Transformer Base (Eindhoven)
 
 Nombres de aeropuertos/ciudades que marcan el avance geográfico hacia el paper "Attention Is All You Need" (65M params).
 
@@ -172,15 +172,26 @@ Nombres de aeropuertos/ciudades que marcan el avance geográfico hacia el paper 
 | **26_ezeiza9.1M_50Mchars** | **9.1M** | **320** | **6** | **640** | **8** | **64** | **64** | **50M** | **~3 h/epoch** |
 | 26_v3_ezeiza6M_50Mchars | ~6.2M | 320 | 6 | 640 | 8 | 64 | 64 | 50M | — |
 | **27_florianopolis6M_200Mchars** (BPE bytes, vocab 8192) | **~6.0M** | **320** | **6** | **640** | **8** | **256** | **64** | **200M** | — |
-| **27_v3_florianopolis9M_400Mchars** (BPE bytes, vocab 8192) | **~8.9M** | **360** | **6** | **1080** | **8** | **256** | **64** | **400M** | **~35 min/epoch** (RTX PRO 2000) |
+### Fase 2: Florianópolis (BPE a nivel de bytes, vocab 8192, contexto 256)
 
-### Fase 2: SLMs (próximos)
+Primer salto a subpalabras: ya no hay `<unk>` y la métrica pasa a bits por byte. **v5 es el último Florianópolis**: cierra la familia en el tamaño que el roadmap original le daba a Schipol.
 
-| Modelo | Código | Params | Dim | Layers | FF | Heads | Window | Batch | Chars | VRAM | Tiempo/epoch |
-|--------|--------|--------|-----|--------|-----|-------|--------|-------|-------|------|-------------|
-| **Schipol** | 26_schipol18M_80Mchars | **~18M** | **480** | **6** | **960** | **8** | 64 | 32 | 80M | ~2GB | ~6 h |
-| **Eindhoven** | 27_eindhoven38M_120Mchars | **~38M** | **576** | **8** | **2304** | **8** | 64 | 16 | 120M | ~3.5GB | ~12 h |
-| Transformer Base | — | 65M | 768 | 8 | 3072 | 12 | 128 | 16 | 200M | ~5GB | ~20 h |
+| Versión | Notebook | Params | Dim | Layers | FF | Heads | Batch | Chars | Resultado |
+|---------|----------|--------|-----|--------|-----|-------|-------|-------|-----------|
+| v1 | 27_florianopolis6Mparams_200Mchars | ~6.0M | 320 | 6 | 640 | 8 | 64 | 200M | 1.311 bits/byte (test) |
+| v2 | 27_v2_florianopolis9Mparams_200Mchars | ~13.2M | 448 | 6 | 1344 | 8 | 64 | 200M × 15 epochs | 1.254 bits/byte (test) |
+| v3 | 27_v3_florianopolis9Mparams_400Mchars | ~8.9M | 360 | 6 | 1080 | 8 | 64 | 400M | 1.306 bits/byte (test) · ~35 min/epoch |
+| v4 | 27_v4_florianopolis11Mparams_518Mchars | ~10.7M | 360 | 6 | 1080 | 8 | 64 | 518M × 7 epochs | **1.201 bits/byte** (test) · sin softmax bottleneck, AdamW, sin dropout |
+| **v5** | 27_v5_florianopolis20Mparams_518Mchars | **~19.8M** | **448** | **8** | **1344** | **8** | 64 | 518M × 4 epochs | Chinchilla (~24 tokens/param), bf16 · en cola |
+
+### Fase 3: SLMs (próximos)
+
+Mismo esqueleto que Florianópolis v5 (BPE 8192, contexto 256, pre-norm, tabla de embedding a dim completa, weight tying, AdamW, coseno, bf16), escalando hacia el Transformer Base. Tokens según Chinchilla (~20 por parámetro); WikiText-103 da ~120M tokens por epoch.
+
+| Modelo | Params | Dim | Layers | FF | Heads | Window | Batch | Tokens (Chinchilla) | Epochs de WikiText-103 | VRAM aprox. (bf16) |
+|--------|--------|-----|--------|-----|-------|--------|-------|---------------------|------------------------|--------------------|
+| **Schipol** | **~38M** | **640** | **8** | **1920** | **10** | 256 | 32 | ~760M | ~6 (pasado el límite de ~4 de Muennighoff: conviene sumar datos) | ~4 GB |
+| **Eindhoven** = Transformer Base | **~63M** (≈ 65M del paper) | **768** | **8** | **3072** | **12** | 256 | 16 | ~1.3B | ~11 (necesita otro corpus además de WikiText-103) | ~7 GB |
 
 ### Depth Delusion (arXiv 2601.20994, Ene 2026)
 

@@ -121,6 +121,16 @@ const FAMILIES = [  // [nombre, clase de color]: orden fijo, del más antiguo al
   ['Word2Vec', 's1'], ['RNN', 's2'], ['Self-attention', 's3'], ['Mini transformer', 's4'],
   ['Santiago', 's5'], ['Ezeiza', 's6'], ['Florianópolis', 's7'],
 ];
+// forma por familia (segunda codificación además del color), trazos relativos al centro
+const SHAPES = [
+  'm-6,0a6,6 0 1,0 12,0a6,6 0 1,0 -12,0',   // círculo
+  'm-5.5,-5.5h11v11h-11z',                  // cuadrado
+  'm0,-7l6.5,11h-13z',                      // triángulo
+  'm0,-7.5l7.5,7.5l-7.5,7.5l-7.5,-7.5z',    // rombo
+  'm0,7l6.5,-11h-13z',                      // triángulo invertido
+  'm-2.3,-7h4.6v4.7h4.7v4.6h-4.7v4.7h-4.6v-4.7h-4.7v-4.6h4.7z', // cruz
+  'm0,-7.5l2.2,4.5l5,0.7l-3.6,3.5l0.9,5l-4.5,-2.4l-4.5,2.4l0.9,-5l-3.6,-3.5l5,-0.7z', // estrella
+];
 const familyOf = m => { const f = FAMILIES.find(([n]) => n === m.family); return f && [f[0], f[0], f[1]]; };
 const versionOf = m => m.version ?? 1;
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -172,9 +182,9 @@ function familyChart(box, models) {
     inner += `<text class="val" x="${X(last) + 10}" y="${labY[key]}">${esc(name)} ${(100 * last.blimp_covered).toFixed(1)}%</text>`;
     grp.innerHTML = inner;
     for (const m of fam) {
-      const c = document.createElementNS(SVGNS, 'circle');
-      c.setAttribute('cx', X(m)); c.setAttribute('cy', Y(100 * m.blimp_covered)); c.setAttribute('r', 5);
-      c.setAttribute('fill', 'var(--c)'); c.setAttribute('stroke', 'var(--card)'); c.setAttribute('stroke-width', 2);
+      const c = document.createElementNS(SVGNS, 'path');
+      c.setAttribute('d', `M${X(m)},${Y(100 * m.blimp_covered)}` + SHAPES[FAMILIES.findIndex(([k]) => k === key)]);
+      c.setAttribute('fill', 'var(--c)'); c.setAttribute('stroke', 'var(--card)'); c.setAttribute('stroke-width', 1.5);
       grp.appendChild(c);
       const hit = document.createElementNS(SVGNS, 'circle');
       hit.setAttribute('cx', X(m)); hit.setAttribute('cy', Y(100 * m.blimp_covered)); hit.setAttribute('r', 14); hit.setAttribute('fill', 'transparent');
@@ -184,7 +194,8 @@ function familyChart(box, models) {
     svg.appendChild(grp);
   }
   box.appendChild(svg);
-  box.insertAdjacentHTML('beforeend', '<div class="legend">' + FAMILIES.map(([n, c]) => `<span class="${c}">${n}</span>`).join('') + '</div>');
+  box.insertAdjacentHTML('beforeend', '<div class="legend shapes">' + FAMILIES.map(([n, c], i) =>
+    `<span class="${c}"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8,8${SHAPES[i]}" fill="var(--c)"/></svg>${n}</span>`).join('') + '</div>');
 }
 
 function barPanel(box, models, { title, note, key, fmt, zoom, minBetter }) {

@@ -9,7 +9,33 @@ El objetivo del repo es **aprender IA**, no solo LLM. Hasta ahora el camino fue 
 - La numeración de notebooks sigue la global del repo (desde el 30) y las versiones van con `_v2`, `_v3`.
 - Cada área tiene su carpeta en `notebooks/`.
 - El ML clásico usa numeración propia porque se intercala.
-- Desde el módulo A en adelante el framework es **PyTorch**: la mayoría de la investigación y de los repos abiertos lo usa. TF/Keras se mantiene en la familia de LLM.
+- Herramienta por área: **Keras** para redes (visión, generativos, RL, LLM), **scikit-learn** para ML clásico, `gymnasium` para entornos de RL. PyTorch basta con saber leerlo, porque es lo que aparece en papers y repos.
+
+## Método: cuánto hacer a mano y cuánto delegar a la IA
+
+Hay infinito que aprender, así que no se puede hacer todo desde cero. Pero tampoco conviene delegar todo, porque lo que la evidencia muestra es que **delegar el pensamiento** sí frena el aprendizaje:
+
+- **Estudio de Anthropic (2026)**: ensayo aleatorizado con 52 programadores aprendiendo una librería nueva. Con IA sacaron 17 puntos menos en el quiz posterior (50% vs. 67%), con la mayor diferencia en debugging. Los que delegaron todo el código terminaron más rápido pero sacaron 39%. Los que usaron la IA para preguntar *por qué* casi no perdieron aprendizaje. ([Anthropic](https://www.anthropic.com/research/AI-assistance-coding-skills), [arXiv:2601.20245](https://arxiv.org/abs/2601.20245))
+- **Bastani et al. (PNAS 2025)**: ~1.000 estudiantes de matemáticas. Con un ChatGPT sin restricciones rindieron 48% mejor en la práctica pero 17% peor en la prueba sin IA, porque la mayoría pedía la respuesta. Con un tutor que los obligaba a intentar primero, la prueba quedó igual que sin IA. ([PNAS](https://ideas.repec.org/a/nas/journl/v122y2025pe2422633122.html))
+- **Enfoque top-down de fast.ai** ("whole game", de David Perkins): primero usar la herramienta completa a alto nivel y después bajar a los detalles solo donde importa, en vez de construir cada pieza antes de ver el todo. ([fast.ai](https://rachel.fast.ai/posts/2016-10-08-teaching-philosophy/))
+
+Conclusión: la variable no es el porcentaje de código que escribes tú, sino **quién piensa**. Cada tema se trabaja en uno de tres niveles:
+
+| Nivel | Qué significa | Cuándo |
+|-------|---------------|--------|
+| **Usar** | Llamar la API (`KNeighborsClassifier`, `keras.applications.ResNet50`) y saber qué hace, cuándo conviene, qué hiperparámetros importan y cómo falla | La mayoría de los temas |
+| **Entender** | Poder explicar el mecanismo con papel y lápiz y predecir el resultado antes de correr | Los conceptos que reaparecen en otras áreas |
+| **Construir** | Implementarlo desde cero | Solo el **núcleo** de cada módulo (uno o dos por módulo) |
+
+Lo que ya construiste a mano (backprop, RNN, atención, transformer) es justamente el núcleo que más se reutiliza; no hace falta repetir ese nivel en todo.
+
+**Reglas al delegar un notebook a la IA:**
+
+1. **Predecir antes de correr**: anotar en el notebook qué resultado esperas (accuracy, forma de la curva, si va a sobreajustar). Comparar después.
+2. **Explicar después de leer**: resumir con palabras propias qué hace cada celda importante. Si no puedes, preguntar *por qué* hasta poder.
+3. **Debuggear primero tú**: ante un error, 15 minutos solo antes de pedir ayuda. El debugging fue lo que más se perdió en el estudio.
+4. **Hacer a mano el núcleo**: escribir tú la parte marcada como núcleo en cada módulo, aunque la IA haga el resto (carga de datos, gráficos, loops).
+5. **Variar algo**: cambiar un hiperparámetro o una pieza por decisión propia y explicar el efecto.
 
 ## Hecho
 
@@ -28,13 +54,15 @@ El objetivo del repo es **aprender IA**, no solo LLM. Hasta ahora el camino fue 
 
 Orden recomendado: **A → B → C → D**, con **E** intercalado cuando haya ganas de algo liviano. **F** es opcional.
 
-### A. PyTorch y visión (`notebooks/vision/`)
+### A. Visión (`notebooks/vision/`)
 
-Cambiar de área y de framework a la vez, con resultados en minutos.
+Resultados en minutos.
+
+**Núcleo a mano:** una convolución 2D en NumPy (31) y un bloque residual (32). Lo demás con capas de Keras.
 
 | # | Notebook | Qué se aprende | Datos |
 |---|----------|----------------|-------|
-| 30 | `30_mlp_mnist_pytorch` | Loop de entrenamiento a mano en PyTorch (`Dataset`, `DataLoader`, `nn.Module`, `optimizer.step()`), sin Keras que lo esconda | MNIST |
+| 30 | `30_mlp_vs_cnn_mnist` | MLP vs. CNN en el mismo problema; por qué la convolución gana con menos parámetros | MNIST |
 | 31 | `31_cnn_cifar10` | Convoluciones, pooling, campos receptivos; comparar con el MLP | CIFAR-10 |
 | 32 | `32_resnet_cifar10` | Conexiones residuales, BatchNorm, data augmentation, LR schedule | CIFAR-10 |
 | 33 | `33_transfer_learning` | Fine-tuning de un ResNet pre-entrenado, congelar vs. descongelar capas | Subconjunto chico (p. ej. Oxford Pets) |
@@ -47,6 +75,8 @@ Cambiar de área y de framework a la vez, con resultados en minutos.
 ### B. Modelos generativos (`notebooks/generative/`)
 
 El otro gran paradigma generativo, además del autoregresivo que ya conoces.
+
+**Núcleo a mano:** el reparametrization trick y la loss ELBO (36), y el proceso de ruido directo y el muestreo del DDPM (38). La U-Net puede venir hecha.
 
 | # | Notebook | Qué se aprende | Datos |
 |---|----------|----------------|-------|
@@ -64,6 +94,8 @@ El otro gran paradigma generativo, además del autoregresivo que ya conoces.
 
 Base de RLHF. Los entornos de `gymnasium` corren en CPU.
 
+**Núcleo a mano:** Q-learning tabular completo (40) y la loss de PPO con clipping (43). DQN y actor-critic pueden ir más delegados.
+
 | # | Notebook | Qué se aprende | Entorno |
 |---|----------|----------------|---------|
 | 39 | `39_bandits` | Exploración vs. explotación, ε-greedy, UCB | Bandits sintéticos |
@@ -79,6 +111,8 @@ Base de RLHF. Los entornos de `gymnasium` corren en CPU.
 ### D. LLM: post-entrenamiento, inferencia e interpretabilidad (`notebooks/nlp/`)
 
 Volver a Florianópolis/Schipol y pasar de modelo base a asistente. Se ejecuta sobre los pesos que ya existen.
+
+**Núcleo a mano:** la capa LoRA (45), la loss de DPO (46) y el KV cache (47). Son pocas líneas y aparecen en todos los LLM actuales.
 
 | # | Notebook | Qué se aprende |
 |---|----------|----------------|
@@ -97,6 +131,8 @@ Volver a Florianópolis/Schipol y pasar de modelo base a asistente. Se ejecuta s
 ### E. ML clásico (`notebooks/classic/`, intercalable)
 
 Lo que más se usa en la industria con datos tabulares. Corre en CPU con `scikit-learn`.
+
+Todo a nivel **usar**, salvo el **núcleo a mano**: k-NN (unas pocas líneas de NumPy) y un árbol de decisión simple, para ver qué hay detrás de `fit`. El objetivo del módulo es saber elegir el modelo, no implementarlos.
 
 | # | Notebook | Qué se aprende | Datos |
 |---|----------|----------------|-------|
@@ -126,7 +162,7 @@ Para cuando A–E estén hechos, según interés:
 ```
 basics ─ embeddings ─ RNN/atención ─ MicroLMs ─ Florianópolis ─ Schipol ─ Eindhoven
                                                      │
-                          A visión (PyTorch) ─ B generativos ─ C RL ─ D post-entrenamiento LLM
+                          A visión ─ B generativos ─ C RL ─ D post-entrenamiento LLM
                                                      │
                                       E ML clásico (en paralelo) · F opcionales
 ```

@@ -97,7 +97,7 @@ make run file=basics/01_perceptron_mse.py
 | 24 | + 6L post-norm (stuck) | ~3.5M | 128 | 32 | 6 SA+FFN | v4 | 20M | 0.090 |
 | **24_v2** | **Santiago 5M (4L pre-norm)** | **2.8M** | **128** | **32** | **4 SA+FFN** | **v4** | **5M** | **0.372** |
 | **24_v3** | **Santiago 20M** | **2.8M** | **128** | **32** | **4 SA+FFN** | **v4** | **20M** | **~0.37** |
-| 24_v4 | Santiago 20M mixedFP16 | 2.8M | 128 | 32 | 4 SA+FFN | v4 | 20M | NaN (crash) |
+| 24_v4 | Santiago 20M mixedFP16 | 2.8M | 128 | 32 | 4 SA+FFN | v4 | 20M | ppl 67.4 (fp16 → NaN; rehecho en float32) |
 | **26_ezeiza** | **Ezeiza 9.1M** | **9.1M** | **320** | **64** | **6 SA+FFN** | **v4** | **50M** | **?** (running) |
 | **26_v2_ezeiza** | **Ezeiza v2 (split sin fuga, `<unk>`)** | **9.1M** | **320** | **64** | **6 SA+FFN** | **v4+unk** | **50M** | **?** (reporta perplexity) |
 | **26_v3_ezeiza** | **Ezeiza v3 (v2 + weight tying + cosine decay)** | **~6.2M** | **320** | **64** | **6 SA+FFN** | **v4+unk** | **50M** | **?** (reporta perplexity) |
@@ -168,7 +168,7 @@ Nombres de aeropuertos/ciudades que marcan el avance geográfico hacia el paper 
 |----------|--------|-----|--------|-----|-------|--------|-------|-------|--------|
 | 24_v2_santiago2.8M_5Mchars | 2.8M | 128 | 4 | 128 | 4 | 32 | 128 | 5M | ~15 min |
 | 24_v3_santiago2.8M_20Mchars | 2.8M | 128 | 4 | 128 | 4 | 32 | 128 | 20M | ~1 h |
-| 24_v4_santiago2.8M_20Mchars_mixedFP16 | 2.8M | 128 | 4 | 128 | 4 | 32 | 128 | 20M | crash (NaN) |
+| 24_v4_santiago2.8M_20Mchars_mixedFP16 | 2.8M | 128 | 4 | 128 | 4 | 32 | 128 | 20M | ppl 67.4 (float32; fp16 daba NaN) |
 | **26_ezeiza9.1M_50Mchars** | **9.1M** | **320** | **6** | **640** | **8** | **64** | **64** | **50M** | **~3 h/epoch** |
 | 26_v3_ezeiza6M_50Mchars | ~6.2M | 320 | 6 | 640 | 8 | 64 | 64 | 50M | — |
 | **27_florianopolis6M_200Mchars** (BPE bytes, vocab 8192) | **~6.0M** | **320** | **6** | **640** | **8** | **256** | **64** | **200M** | — |
@@ -214,7 +214,7 @@ Paper clave: "The Depth Delusion: Why Transformers Should Be Wider, Not Deeper".
 | Kaplan et al. 2020, *Scaling Laws for Neural Language Models* | Florianópolis v5 (LR automático, N sin embedding) |
 | Hoffmann et al. 2022, *Training Compute-Optimal Large Language Models* (Chinchilla, ~20 tokens/param) | Florianópolis v5 (tamaño óptimo para el cómputo de v4) |
 | Muennighoff et al. 2023, *Scaling Data-Constrained Language Models* (arXiv:2305.16264) | Florianópolis v5 (hasta ~4 epochs ≈ datos nuevos) |
-| Micikevicius et al. 2018, *Mixed Precision Training* · Kalamkar et al. 2019, *A Study of BFLOAT16 for Deep Learning Training* | 24_v4 (fp16, NaN), Florianópolis v5 (bf16) |
+| Micikevicius et al. 2018, *Mixed Precision Training* · Kalamkar et al. 2019, *A Study of BFLOAT16 for Deep Learning Training* | 24_v4 (fp16 → NaN, rehecho en float32), Florianópolis v5 (bf16) |
 | Liu, Bauer & Manning 2025, *Drop Dropout on Single-Epoch Language Model Pretraining* | Florianópolis v4/v5 (`DROPOUT = 0`) |
 | Paperno et al. 2016, *The LAMBADA dataset* · Warstadt et al. 2020, *BLiMP* | benchmarks (28/29) |
 | *The Depth Delusion* (arXiv:2601.20994, 2026) | diseño de Ezeiza (ancho > profundidad) |

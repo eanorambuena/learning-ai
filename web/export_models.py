@@ -170,7 +170,7 @@ def specs():
     words = word_vocab()
     n = len(words)
 
-    w = CKPT / '24_v3' / '24_v2_best.weights.h5'   # pesos de 24_v4 (ppl 67)
+    w = CKPT / '24_v4' / '24_v4_best.weights.h5'   # 24_v4 en float32 (ppl 67)
     if w.exists():
         out.append(dict(id='santiago', title='Santiago v4', role='Haiku', tokens='words', window=32,
                         fixed_window=True, unk=None, vocab=words,

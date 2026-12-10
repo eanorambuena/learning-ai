@@ -246,7 +246,7 @@ const PENDING = [
   ['23 mini transformer', 'sin pesos guardados; se reentrena en GPU cuando termine Florianópolis'],
   ['23_v2 mini transformer', 'sin pesos guardados; se reentrena en GPU cuando termine Florianópolis'],
   ['Santiago v1', 'sin pesos guardados (~73 min/epoch en CPU); se reentrena en GPU'],
-  ['Santiago v3', 'sus pesos los sobrescribió v4 (misma carpeta 24_v3); se reentrena en GPU'],
+  ['Santiago v3', 'sus pesos los sobrescribió v4; se reentrena en GPU'],
   ['Florianópolis v2', 'entrenando'],
   ['Florianópolis v5', 'en cola, después de v2'],
 ];

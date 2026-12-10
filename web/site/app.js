@@ -156,6 +156,11 @@ function familyChart(box, models) {
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', 'BLiMP en vocab por versión de cada familia');
   svg.innerHTML = g;
+  // etiquetas finales sin choques: ordenar por y y separar al menos 14px
+  const labY = {};
+  const ends = FAMILIES.map(([k]) => pts.filter(m => familyOf(m)[0] === k).sort((a, b) => versionOf(a) - versionOf(b)).at(-1))
+    .filter(Boolean).map(m => [familyOf(m)[0], Y(100 * m.blimp_covered) + 4]).sort((a, b) => a[1] - b[1]);
+  ends.forEach(([k, y], i) => { labY[k] = i ? Math.max(y, labY[ends[i - 1][0]] + 14) : y; });
   for (const [key, cls] of FAMILIES) {
     const name = key;
     const fam = pts.filter(m => familyOf(m)[0] === key).sort((a, b) => versionOf(a) - versionOf(b));
@@ -164,7 +169,7 @@ function familyChart(box, models) {
     const d = fam.map((m, i) => `${i ? 'L' : 'M'}${X(m)},${Y(100 * m.blimp_covered)}`).join('');
     let inner = `<path d="${d}" fill="none" stroke="var(--c)" stroke-width="2" stroke-linejoin="round"/>`;
     const last = fam.at(-1);
-    inner += `<text class="val" x="${X(last) + 10}" y="${Y(100 * last.blimp_covered) + 4}">${esc(name)} ${(100 * last.blimp_covered).toFixed(1)}%</text>`;
+    inner += `<text class="val" x="${X(last) + 10}" y="${labY[key]}">${esc(name)} ${(100 * last.blimp_covered).toFixed(1)}%</text>`;
     grp.innerHTML = inner;
     for (const m of fam) {
       const c = document.createElementNS(SVGNS, 'circle');

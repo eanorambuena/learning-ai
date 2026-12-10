@@ -277,7 +277,80 @@ function barPanel(box, models, { title, note, key, fmt, zoom, minBetter }) {
   box.appendChild(el);
 }
 
+// próximos modelos del roadmap (README, fases 2–3): params calculados con sus dims
+const FUTURE = [
+  { title: 'Florianópolis v5', family: 'Florianópolis', params: 19.8e6, spec: '448 dims × 8 capas · 518M chars × 4 epochs · bf16', status: 'en cola' },
+  { title: 'Schipol', params: 38e6, spec: '640 dims × 8 capas · ~760M tokens (Wikipedia + FineWeb-Edu)', status: 'planeado' },
+  { title: 'Eindhoven (Transformer Base)', params: 63e6, spec: '768 dims × 8 capas · ~1.3B tokens', status: 'planeado' },
+];
+
+function roadmapChart(box, models) {
+  // Mejor modelo de cada familia (BLiMP en vocab) vs parámetros (log) + proyección de los próximos por ajuste lineal en log(params).
+  const best = FAMILIES.map(([k]) => models.filter(m => m.family === k && m.blimp_covered != null)
+    .sort((a, b) => b.blimp_covered - a.blimp_covered)[0]).filter(Boolean);
+  if (best.length < 2) return;
+  const xs = best.map(m => Math.log10(m.params)), ys = best.map(m => 100 * m.blimp_covered);
+  const mx = xs.reduce((a, b) => a + b) / xs.length, my = ys.reduce((a, b) => a + b) / ys.length;
+  const slope = xs.reduce((s, x, i) => s + (x - mx) * (ys[i] - my), 0) / xs.reduce((s, x) => s + (x - mx) ** 2, 0);
+  const proj = p => Math.min(99, my + slope * (Math.log10(p) - mx));
+  const fut = FUTURE.map(f => ({ ...f, y: Math.max(proj(f.params), ...ys) }));   // nunca peor que el mejor actual
+  const W = 640, H = 320, L = 44, R = 170, T = 14, B = 44;
+  const allX = [...xs, ...fut.map(f => Math.log10(f.params))], allY = [...ys, ...fut.map(f => f.y)];
+  const x0 = Math.floor(Math.min(...allX) * 2) / 2, x1 = Math.ceil(Math.max(...allX) * 2) / 2;
+  const y0 = Math.floor(Math.min(...allY) / 5) * 5, y1 = niceMax(Math.max(...allY), 5);
+  const X = p => L + (Math.log10(p) - x0) / (x1 - x0) * (W - L - R), Y = v => T + (y1 - v) / (y1 - y0) * (H - T - B);
+  const fmtP = p => p >= 1e6 ? `${p / 1e6}M` : `${p / 1e3}K`;
+  let g = '';
+  for (let v = y0; v <= y1; v += 5) g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v}%</text>`;
+  for (let e = Math.ceil(x0); e <= x1; e++) for (const k of [1, 3]) {
+    const p = k * 10 ** e;
+    if (Math.log10(p) >= x0 && Math.log10(p) <= x1) g += `<text x="${X(p)}" y="${H - 12}" text-anchor="middle">${fmtP(p)}</text>`;
+  }
+  g += `<text x="${(W - R + L) / 2}" y="${H}" text-anchor="middle">parámetros (escala log)</text>`;
+  // camino: real (sólido) y proyectado (punteado)
+  const real = best.map(m => [X(m.params), Y(100 * m.blimp_covered)]);
+  const lastReal = best.reduce((a, b) => (a.params > b.params ? a : b));
+  const futPts = [[X(lastReal.params), Y(100 * lastReal.blimp_covered)], ...fut.map(f => [X(f.params), Y(f.y)])];
+  g += `<path d="${real.map((p, i) => (i ? 'L' : 'M') + p).join('')}" fill="none" stroke="var(--mute)" stroke-width="1.5" opacity=".5"/>`;
+  g += `<path d="${futPts.map((p, i) => (i ? 'L' : 'M') + p).join('')}" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  box.innerHTML = `<h3>Camino al Transformer Base</h3><p class="note">BLiMP en vocab del mejor modelo de cada familia según su tamaño. Los próximos (huecos, línea punteada) se proyectan con una recta en log(parámetros) ajustada a los mejores actuales: es una guía, no una promesa.</p>`;
+  const svg = document.createElementNS(SVGNS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'Mejor modelo por familia y proyección de los próximos');
+  svg.innerHTML = g;
+  const add = (cls, shape, x, y, filled, label, html, [dx, dy, anchor] = [11, 4, 'start']) => {
+    const grp = document.createElementNS(SVGNS, 'g'); if (cls) grp.setAttribute('class', cls);
+    grp.innerHTML = `<path d="M${x},${y}${shape}" fill="${filled ? 'var(--c)' : 'var(--card)'}" stroke="${filled ? 'var(--card)' : (cls ? 'var(--c)' : 'var(--fg)')}" stroke-width="${filled ? 1.5 : 2}"/>` +
+      `<text class="val" x="${x + dx}" y="${y + dy}" text-anchor="${anchor}">${esc(label)}</text>`;
+    const hit = document.createElementNS(SVGNS, 'circle');
+    Object.entries({ cx: x, cy: y, r: 14, fill: 'transparent' }).forEach(([a, b]) => hit.setAttribute(a, b));
+    tip(hit, html); grp.appendChild(hit); svg.appendChild(grp);
+  };
+  // etiqueta = familia (el modelo exacto va en el tooltip y la tabla); posición fija por familia para que no choquen
+  const LABEL_POS = {
+    'Word2Vec': [11, 4, 'start'], 'RNN': [11, 16, 'start'], 'Self-attention': [-11, -6, 'end'],
+    'Mini transformer': [11, 12, 'start'], 'Santiago': [-11, 4, 'end'], 'Ezeiza': [11, 14, 'start'], 'Florianópolis': [-11, -6, 'end'],
+  };
+  best.forEach(m => {
+    const fi = FAMILIES.findIndex(([k]) => k === m.family);
+    add(FAMILIES[fi][1], SHAPES[fi], X(m.params), Y(100 * m.blimp_covered), true, m.family,
+      `<b>${esc(m.title)}</b><br>BLiMP en vocab ${(100 * m.blimp_covered).toFixed(1)}% · ${(m.params / 1e6).toFixed(1)}M params`, LABEL_POS[m.family]);
+  });
+  fut.forEach(f => {
+    const fi = FAMILIES.findIndex(([k]) => k === f.family);
+    add(fi >= 0 ? FAMILIES[fi][1] : '', fi >= 0 ? SHAPES[fi] : 'm-6,0a6,6 0 1,0 12,0a6,6 0 1,0 -12,0', X(f.params), Y(f.y), false,
+      `${f.title} ~${f.y.toFixed(0)}%`, `<b>${esc(f.title)}</b> (${f.status})<br>~${(f.params / 1e6).toFixed(0)}M params · BLiMP proyectado ~${f.y.toFixed(1)}%<br>${esc(f.spec)}`);
+  });
+  box.appendChild(svg);
+  const rows = [...best.map(m => [m.family, m.title, m.params, `${(100 * m.blimp_covered).toFixed(1)}%`, 'entrenado']),
+    ...fut.map(f => [f.family ?? f.title.split(' ')[0], f.title, f.params, `~${f.y.toFixed(1)}% (proyectado)`, `${f.status} · ${f.spec}`])];
+  $('#roadmap-table').innerHTML = '<thead><tr><th>Familia</th><th>Modelo</th><th>Params</th><th>BLiMP en vocab</th><th>Estado</th></tr></thead><tbody>' +
+    rows.map(([fam, t, p, b, s]) => `<tr><td>${esc(fam)}</td><td>${esc(t)}</td><td>${(p / 1e6).toFixed(1)}M</td><td>${b}</td><td style="text-align:left">${esc(s)}</td></tr>`).join('') + '</tbody>';
+  $('#roadmap').hidden = false;
+}
+
 function benchCharts(data) {
+  roadmapChart($('#chart-roadmap'), data.models);
   familyChart($('#chart-families'), data.models);
   const panels = $('#chart-panels');
   const pct = v => (100 * v).toFixed(1) + '%';

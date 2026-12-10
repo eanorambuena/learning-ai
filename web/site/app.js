@@ -14,8 +14,35 @@ function stripWord(w) {
   return w.slice(a, b);
 }
 
-async function load(meta) {
-  if (loaded.has(meta.id)) return loaded.get(meta.id);
+// Promesa por modelo: precarga en segundo plano y "Generar" comparten la misma descarga (nunca se baja dos veces).
+function load(meta) {
+  if (!loaded.has(meta.id)) {
+    const p = loadModel(meta).catch(e => { loaded.delete(meta.id); throw e; });
+    loaded.set(meta.id, p);
+  }
+  return loaded.get(meta.id);
+}
+
+function setLoadState(meta, text) {
+  const el = document.getElementById(`state-${meta.id}`);
+  if (el) el.textContent = text;
+}
+
+// Precarga en segundo plano, del más chico al más grande, de a uno, y en pausa mientras se genera.
+async function prefetch() {
+  const idle = () => new Promise(r => (window.requestIdleCallback || setTimeout)(r, { timeout: 2000 }));
+  for (const meta of [...metas].sort((a, b) => a.params - b.params)) {
+    while (running) await new Promise(r => setTimeout(r, 500));
+    await idle();
+    try {
+      const entry = await load(meta);
+      if (!entry.warm) { logitsFor(entry, [0]); entry.warm = true; }   // compila los shaders de WebGL una vez
+    } catch (e) { console.warn('precarga', meta.id, e); setLoadState(meta, 'error al precargar'); }
+  }
+}
+
+async function loadModel(meta) {
+  setLoadState(meta, 'descargando…');
   const base = `models/${meta.id}/`;
   const model = await tf.loadGraphModel(base + 'model.json');
   let encode, decode;
@@ -37,9 +64,8 @@ async function load(meta) {
     };
     decode = ids => ids.map(i => words[i] ?? '<unk>').join(' ');
   }
-  const entry = { meta, model, encode, decode };
-  loaded.set(meta.id, entry);
-  return entry;
+  setLoadState(meta, 'listo');
+  return { meta, model, encode, decode };
 }
 
 function logitsFor(entry, ids) {
@@ -87,7 +113,7 @@ function card(meta) {
       <label><input type="checkbox" value="${meta.id}" checked> <b>${meta.title}</b></label>
       <span class="tag">${meta.role}</span>
     </header>
-    <p class="meta">${(meta.params / 1e6).toFixed(1)}M parámetros · ${meta.tokens === 'bpe' ? 'BPE 8192' : 'palabras'} · contexto ${meta.window}</p>
+    <p class="meta">${(meta.params / 1e6).toFixed(1)}M parámetros · ${meta.tokens === 'bpe' ? 'BPE 8192' : 'palabras'} · contexto ${meta.window} · <span id="state-${meta.id}">en cola</span></p>
     <p class="out" id="out-${meta.id}"></p>`;
   return el;
 }
@@ -102,7 +128,7 @@ async function run() {
   try {
     for (const meta of chosen) {
       const out = $(`#out-${meta.id}`);
-      out.textContent = 'cargando modelo…';
+      out.textContent = 'cargando modelo…';   // si ya estaba precargado, se reemplaza al instante
       const entry = await load(meta);
       await generate(entry, prompt, out, opts);
       if (!running) break;
@@ -301,6 +327,7 @@ async function main() {
     i.addEventListener('input', () => { v.textContent = i.value; });
   }
   document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => { $('#prompt').value = c.textContent; }));
+  prefetch();
 }
 
 main();

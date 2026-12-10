@@ -115,7 +115,43 @@ async function run() {
   $('#go').textContent = 'Generar';
 }
 
+async function benchmarks() {
+  let data;
+  try { data = await (await fetch('benchmarks.json')).json(); } catch { return; }
+  const pct = v => v == null ? null : (100 * v).toFixed(1) + '%';
+  const cols = [
+    ['Modelo', m => m.title],
+    ['Params', m => (m.params / 1e6).toFixed(1) + 'M'],
+    ['Train', m => Math.round(m.train_chars / 1e6) + 'M chars'],
+    ['Test bits/byte', m => m.test_bpb?.toFixed(3), 'min'],
+    ['Test ppl/palabra', m => m.test_word_ppl == null ? null : `${m.test_word_ppl.toFixed(1)} (${pct(m.test_coverage)} cob.)`],
+    ['BLiMP en vocab', m => pct(m.blimp_covered), 'max'],
+    ['BLiMP todo', m => pct(m.blimp), 'max'],
+    ['LAMBADA', m => pct(m.lambada_acc), 'max'],
+  ];
+  const raw = { 'Test bits/byte': 'test_bpb', 'BLiMP en vocab': 'blimp_covered', 'BLiMP todo': 'blimp', 'LAMBADA': 'lambada_acc' };
+  const best = {};
+  for (const [name, , dir] of cols) {
+    if (!dir) continue;
+    const vals = data.models.map(m => m[raw[name]]).filter(v => v != null);
+    best[name] = dir === 'min' ? Math.min(...vals) : Math.max(...vals);
+  }
+  const table = $('#bench-table');
+  table.innerHTML = '<thead><tr>' + cols.map(c => `<th>${c[0]}</th>`).join('') + '</tr></thead><tbody>' +
+    data.models.map(m => '<tr>' + cols.map(([name, f]) => {
+      const v = f(m);
+      const cls = v == null ? 'na' : (raw[name] && m[raw[name]] === best[name] ? 'best' : '');
+      return `<td class="${cls}">${v ?? '—'}</td>`;
+    }).join('') + '</tr>').join('') + '</tbody>';
+  const d = data.datasets;
+  $('#bench-meta').textContent = `WikiText-103 test: ${d.test.articles} artículos, ${(d.test.chars / 1e6).toFixed(2)}M chars · ` +
+    `BLiMP: ${d.blimp.pairs.toLocaleString()} pares (${d.blimp.covered.toLocaleString()} en vocab) · ` +
+    `LAMBADA: ${d.lambada.passages.toLocaleString()} pasajes · generado ${data.generated}`;
+  $('#bench').hidden = false;
+}
+
 async function main() {
+  benchmarks();
   $('#status').textContent = `TF.js ${tf.version.tfjs} · backend ${tf.getBackend()}`;
   metas = await (await fetch('models/models.json')).json();
   const grid = $('#models');

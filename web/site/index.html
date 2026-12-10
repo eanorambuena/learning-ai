@@ -27,6 +27,14 @@
   .tag { font-size:12px; color:var(--accent); border:1px solid currentColor; border-radius:999px; padding:1px 9px; }
   .meta { margin:4px 0 10px; font-size:13px; color:var(--mute); }
   .out { margin:0; white-space:pre-wrap; min-height:1.5em; font-family: ui-serif, Georgia, serif; font-size:17px; }
+  h2 { font-size: 22px; margin: 44px 0 6px; }
+  .scroll { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric: tabular-nums; }
+  th, td { padding:7px 10px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; }
+  th { color:var(--mute); font-weight:500; font-size:13px; }
+  td.best { color:var(--accent); font-weight:600; }
+  td.na { color:var(--mute); }
   footer { margin-top:30px; font-size:13px; color:var(--mute); }
   a { color: inherit; }
 </style>
@@ -53,6 +61,16 @@
   </div>
 
   <section id="models"></section>
+
+  <section id="bench" hidden>
+    <h2>Benchmarks</h2>
+    <p class="sub">Todos los modelos con los mismos exámenes, sobre datos que ninguno vio en train ni en validación (<a href="https://github.com/eanorambuena/learning-ai/blob/main/notebooks/nlp/29_benchmarks.ipynb">notebook 29</a>).
+      <b>WikiText-103 test</b>: bits por byte para los BPE (↓ mejor; comparable entre ellos) y perplexity por palabra para los de palabras (solo sobre palabras de su vocabulario).
+      <b>BLiMP</b>: % de pares mínimos donde la oración gramatical es más probable (azar 50%); "en vocab" son los pares que todos los modelos pueden leer.
+      <b>LAMBADA</b>: % de pasajes donde adivina exacta la última palabra.</p>
+    <div class="scroll"><table id="bench-table"></table></div>
+    <p class="meta" id="bench-meta"></p>
+  </section>
 
   <footer>
     <span id="status"></span> ·

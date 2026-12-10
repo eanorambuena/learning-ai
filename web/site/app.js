@@ -264,7 +264,7 @@ function benchCharts(data) {
   const pct = v => (100 * v).toFixed(1) + '%';
   barPanel(panels, data.models, { title: 'BLiMP en vocab', note: 'gramática; mayor es mejor (eje desde el azar, 50%)', key: 'blimp_covered', fmt: pct, zoom: 0.5 });
   barPanel(panels, data.models, { title: 'LAMBADA', note: 'última palabra exacta; mayor es mejor', key: 'lambada_acc', fmt: pct });
-  barPanel(panels, data.models, { title: 'WikiText-103 test', note: 'bits por byte (solo BPE); menor es mejor (eje desde 1.0)', key: 'test_bpb', fmt: v => v.toFixed(3), zoom: 1, minBetter: true });
+  barPanel(panels, data.models, { title: 'WikiText-103 test', note: 'bytes por bit = 1 / bits por byte (solo BPE): cuánto texto cabe en cada bit de predicción; mayor es mejor (eje desde 0.6)', key: 'test_bytes_per_bit', fmt: v => v.toFixed(3), zoom: 0.6 });
 }
 
 // versiones sin pesos evaluables todavía: salen en la tabla con el motivo
@@ -279,18 +279,20 @@ const PENDING = [
 async function benchmarks() {
   let data;
   try { data = await (await fetch('benchmarks.json', { cache: 'no-cache' })).json(); } catch { return; }
+  // todo ranking en "mayor es mejor": bytes por bit = 1 / bits por byte
+  for (const m of data.models) m.test_bytes_per_bit = m.test_bpb == null ? null : 1 / m.test_bpb;
   const pct = v => v == null ? null : (100 * v).toFixed(1) + '%';
   const cols = [
     ['Modelo', m => m.title],
     ['Params', m => (m.params / 1e6).toFixed(1) + 'M'],
     ['Train', m => m.train_chars == null ? 'gaianet/london' : Math.round(m.train_chars / 1e6) + 'M chars'],
-    ['Test bits/byte', m => m.test_bpb?.toFixed(3), 'min'],
+    ['Test bytes/bit', m => m.test_bytes_per_bit?.toFixed(3), 'max'],
     ['Test ppl/palabra', m => m.test_word_ppl == null ? null : `${m.test_word_ppl.toFixed(1)} (${pct(m.test_coverage)} cob.)`],
     ['BLiMP en vocab', m => pct(m.blimp_covered), 'max'],
     ['BLiMP todo', m => pct(m.blimp), 'max'],
     ['LAMBADA', m => pct(m.lambada_acc), 'max'],
   ];
-  const raw = { 'Test bits/byte': 'test_bpb', 'BLiMP en vocab': 'blimp_covered', 'BLiMP todo': 'blimp', 'LAMBADA': 'lambada_acc' };
+  const raw = { 'Test bytes/bit': 'test_bytes_per_bit', 'BLiMP en vocab': 'blimp_covered', 'BLiMP todo': 'blimp', 'LAMBADA': 'lambada_acc' };
   const best = {};
   for (const [name, , dir] of cols) {
     if (!dir) continue;

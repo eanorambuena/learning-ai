@@ -53,6 +53,10 @@
   .chart .legend.shapes svg { width:14px; height:14px; display:inline-block; vertical-align:-2px; margin-right:5px; overflow:visible; }
   .tip { position:fixed; pointer-events:none; background:var(--fg); color:var(--bg); font-size:12px; padding:6px 9px; border-radius:6px; white-space:nowrap; z-index:9; }
   #lit td, #lit th { text-align:left; white-space:normal; }
+  .lesson { max-width: 70ch; }
+  .lesson h3 { font-size:17px; margin:22px 0 6px; }
+  .lesson p, .lesson li { margin: 0 0 10px; }
+  .lesson ol { padding-left: 22px; margin: 0 0 10px; }
   footer { margin-top:30px; font-size:13px; color:var(--mute); }
   a { color: inherit; }
 </style>
@@ -99,6 +103,24 @@
     <p class="sub">De los primeros Word2Vec al Transformer Base del paper "Attention Is All You Need" (~65M parámetros). Cada familia lleva el nombre de un aeropuerto; los puntos llenos son el mejor modelo entrenado de cada familia y los huecos, los próximos, con su BLiMP proyectado.</p>
     <div class="chart" id="chart-roadmap"></div>
     <div class="scroll"><table id="roadmap-table"></table></div>
+  </section>
+
+  <section id="lecciones">
+    <h2>Lecciones</h2>
+    <p class="sub">Lo que aprendimos cuando algo no funcionó.</p>
+    <div class="card lesson">
+      <h3>¿Por qué Santiago v1 no aprende y Santiago v2 sí?</h3>
+      <p><b>Cómo aprende un modelo.</b> Santiago v1 es una cadena de 6 pasos (capas). La frase entra por el primero, cada paso la transforma un poco y el último adivina la palabra siguiente. Cuando se equivoca, el error viaja hacia atrás por toda la cadena y le dice a cada paso cuánto corregirse. Aprender es eso: miles de pequeñas correcciones.</p>
+      <p><b>El atajo tramposo.</b> Sin entender nada, decir siempre la palabra más común ("the", "of") acierta ~9 de cada 100 veces. Es como responder siempre "C" en una prueba de alternativas. Si el modelo cae en ese atajo al principio, le cuesta mucho salir. Santiago v1 quedó pegado ahí: val accuracy 0.09 durante todo el entrenamiento.</p>
+      <p><b>Por qué v1 cae en el atajo.</b> Cada paso tiene un "regulador" (la normalización) que mantiene los números en un rango razonable. En v1 el regulador va <i>después</i> de cada paso (post-norm), así que las correcciones tienen que atravesar los 6 reguladores y llegan deformadas a las primeras capas, como en el teléfono roto. Además, v1 empieza con el acelerador a fondo (learning rate 1e-3 sin <i>warmup</i>, es decir, sin empezar con pasos chicos): correcciones grandes y deformadas, el modelo da tumbos y cae en el lugar más fácil.</p>
+      <p><b>Qué cambió en v2.</b></p>
+      <ol>
+        <li><b>El regulador va antes de cada paso (pre-norm).</b> Así cada capa tiene, además, un camino directo por el que las correcciones viajan sin pasar por ningún regulador. Llegan limpias a todas las capas.</li>
+        <li><b>4 pasos en vez de 6.</b> Una cadena más corta deforma menos y alcanzaba para esos datos.</li>
+      </ol>
+      <p>Con eso v2 aprende de forma estable incluso sin <i>warmup</i>, y v3 y v4 heredaron el diseño. Es lo que describen Xiong et al. 2020 ("On Layer Normalization in the Transformer Architecture") y lo que usan GPT-2 y Llama. Por eso Santiago v1 no se reentrena: es el intento que motivó el cambio.</p>
+      <p><b>¿Y el mini transformer 23?</b> Usa el mismo diseño frágil (post-norm, sin <i>warmup</i>), pero con solo 3 pasos. Casi siempre aprende, aunque a veces, según cómo arranque al azar, también cae en el atajo (val accuracy 0.111).</p>
+    </div>
   </section>
 
   <section id="lit">

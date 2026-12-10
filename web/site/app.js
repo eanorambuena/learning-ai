@@ -362,7 +362,7 @@ function benchCharts(data) {
 // versiones sin pesos evaluables todavía: salen en la tabla con el motivo
 const PENDING = [
   ['23 mini transformer', 'sin pesos guardados; se reentrena en GPU cuando termine Florianópolis'],
-  ['Santiago v1', 'sin pesos guardados (~73 min/epoch en CPU); se reentrena en GPU'],
+  ['Santiago v1', 'no aprende: post-norm con 6 capas y LR 1e-3 sin warmup se queda prediciendo la palabra más común (val acc 0.09; Xiong et al. 2020). Santiago v2 lo corrigió con pre-norm y 4 capas; no se reentrena'],
   ['Santiago v3', 'sus pesos los sobrescribió v4; se reentrena en GPU'],
   ['Florianópolis v5', 'pausado'],
 ];

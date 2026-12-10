@@ -279,7 +279,7 @@ function barPanel(box, models, { title, note, key, fmt, zoom, minBetter }) {
 
 // próximos modelos del roadmap (README, fases 2–3): params calculados con sus dims
 const FUTURE = [
-  { title: 'Florianópolis v5', family: 'Florianópolis', params: 19.8e6, spec: '448 dims × 8 capas · 518M chars × 4 epochs · bf16', status: 'en cola' },
+  { title: 'Florianópolis v5', family: 'Florianópolis', params: 19.8e6, spec: '448 dims × 8 capas · 518M chars × 4 epochs · bf16', status: 'pausado' },
   { title: 'Schipol', params: 38e6, spec: '640 dims × 8 capas · ~760M tokens (Wikipedia + FineWeb-Edu)', status: 'planeado' },
   { title: 'Eindhoven (Transformer Base)', params: 63e6, spec: '768 dims × 8 capas · ~1.3B tokens', status: 'planeado' },
 ];
@@ -362,10 +362,9 @@ function benchCharts(data) {
 // versiones sin pesos evaluables todavía: salen en la tabla con el motivo
 const PENDING = [
   ['23 mini transformer', 'sin pesos guardados; se reentrena en GPU cuando termine Florianópolis'],
-  ['23_v2 mini transformer', 'sin pesos guardados; se reentrena en GPU cuando termine Florianópolis'],
   ['Santiago v1', 'sin pesos guardados (~73 min/epoch en CPU); se reentrena en GPU'],
   ['Santiago v3', 'sus pesos los sobrescribió v4; se reentrena en GPU'],
-  ['Florianópolis v5', 'en cola, después de los modelos chicos'],
+  ['Florianópolis v5', 'pausado'],
 ];
 
 async function benchmarks() {

@@ -205,11 +205,11 @@
    "lambada_ppl": 44154.06659
   },
   {
-   "id": "santiago_v3",
-   "title": "Santiago v3",
+   "id": "santiago_v4",
+   "title": "Santiago v4",
    "kind": "word",
    "family": "Santiago",
-   "version": 3,
+   "version": 4,
    "params": 2761716,
    "window": 32,
    "train_chars": 20000000.0,

@@ -43,13 +43,13 @@
    "params": 432795,
    "window": 5,
    "train_chars": null,
-   "test_word_ppl": 290623.60883,
-   "test_acc": 0.04128,
+   "test_word_ppl": 287384.20072,
+   "test_acc": 0.04235,
    "test_coverage": 0.61015,
-   "blimp_covered": 0.53518,
+   "blimp_covered": 0.52807,
    "lambada_acc": 0.0,
    "lambada_acc_covered": 0.0,
-   "lambada_ppl": 2198189.29806
+   "lambada_ppl": 2027513.33889
   },
   {
    "id": "rnn_19",
@@ -60,13 +60,13 @@
    "params": 432795,
    "window": 64,
    "train_chars": null,
-   "test_word_ppl": 136877.6933,
-   "test_acc": 0.05058,
+   "test_word_ppl": 137967.21127,
+   "test_acc": 0.04974,
    "test_coverage": 0.61015,
-   "blimp_covered": 0.52603,
+   "blimp_covered": 0.51952,
    "lambada_acc": 0.0,
    "lambada_acc_covered": 0.0,
-   "lambada_ppl": 792056.47667
+   "lambada_ppl": 727549.58578
   },
   {
    "id": "rnn_attn_20",
@@ -77,13 +77,13 @@
    "params": 647579,
    "window": 5,
    "train_chars": null,
-   "test_word_ppl": 348928.13264,
-   "test_acc": 0.04822,
+   "test_word_ppl": 349053.69355,
+   "test_acc": 0.04835,
    "test_coverage": 0.61015,
-   "blimp_covered": 0.53376,
+   "blimp_covered": 0.53478,
    "lambada_acc": 0.0,
    "lambada_acc_covered": 0.0,
-   "lambada_ppl": 4649083.01169
+   "lambada_ppl": 4255791.9346
   },
   {
    "id": "sa_21",
@@ -94,13 +94,13 @@
    "params": 441051,
    "window": 5,
    "train_chars": null,
-   "test_word_ppl": 12400888.67445,
-   "test_acc": 0.04446,
+   "test_word_ppl": 12306226.06622,
+   "test_acc": 0.04479,
    "test_coverage": 0.61015,
-   "blimp_covered": 0.53407,
+   "blimp_covered": 0.53701,
    "lambada_acc": 0.0,
    "lambada_acc_covered": 0.0,
-   "lambada_ppl": 2417352577.39984
+   "lambada_ppl": 2538163815.6672
   },
   {
    "id": "sa_21_v2",
@@ -111,13 +111,13 @@
    "params": 441051,
    "window": 32,
    "train_chars": null,
-   "test_word_ppl": 1690.82785,
+   "test_word_ppl": 1689.96244,
    "test_acc": 0.13049,
    "test_coverage": 0.61015,
-   "blimp_covered": 0.54739,
+   "blimp_covered": 0.54535,
    "lambada_acc": 0.0,
    "lambada_acc_covered": 0.0,
-   "lambada_ppl": 5420.26346
+   "lambada_ppl": 5445.58733
   },
   {
    "id": "sa_21_v3",
@@ -128,13 +128,13 @@
    "params": 441051,
    "window": 5,
    "train_chars": null,
-   "test_word_ppl": 384459189.21102,
-   "test_acc": 0.04804,
+   "test_word_ppl": 384741885.96301,
+   "test_acc": 0.04752,
    "test_coverage": 0.61015,
-   "blimp_covered": 0.5239,
+   "blimp_covered": 0.53447,
    "lambada_acc": 0.00039,
    "lambada_acc_covered": 0.00095,
-   "lambada_ppl": 30402049988.85336
+   "lambada_ppl": 31370124641.20517
   },
   {
    "id": "mini_22",
@@ -145,13 +145,13 @@
    "params": 524187,
    "window": 5,
    "train_chars": null,
-   "test_word_ppl": 72709649.97111,
-   "test_acc": 0.03195,
+   "test_word_ppl": 72627458.10434,
+   "test_acc": 0.03234,
    "test_coverage": 0.61015,
-   "blimp_covered": 0.52298,
-   "lambada_acc": 0.0,
-   "lambada_acc_covered": 0.0,
-   "lambada_ppl": 3243682591.75892
+   "blimp_covered": 0.53864,
+   "lambada_acc": 0.00019,
+   "lambada_acc_covered": 0.00047,
+   "lambada_ppl": 3489670022.40711
   },
   {
    "id": "mini_22_v2",
@@ -162,20 +162,20 @@
    "params": 524187,
    "window": 5,
    "train_chars": null,
-   "test_word_ppl": 153170799.80347,
-   "test_acc": 0.04658,
+   "test_word_ppl": 156698066.08414,
+   "test_acc": 0.04638,
    "test_coverage": 0.61015,
-   "blimp_covered": 0.53356,
+   "blimp_covered": 0.52491,
    "lambada_acc": 0.0,
    "lambada_acc_covered": 0.0,
-   "lambada_ppl": 3478246405.97687
+   "lambada_ppl": 4172943301.72696
   },
   {
    "id": "mini_23_v3",
    "title": "23_v3 mini transformer",
    "kind": "word",
    "family": "Mini transformer",
-   "version": 3,
+   "version": 5,
    "params": 2662644,
    "window": 32,
    "train_chars": 5000000.0,
@@ -321,6 +321,39 @@
    "lambada_acc": 0.03144,
    "lambada_acc_covered": 0.02938,
    "lambada_ppl": 4746.39812
+  },
+  {
+   "id": "florianopolis_v2",
+   "title": "Florianópolis v2",
+   "kind": "bpe",
+   "family": "Florianópolis",
+   "version": 2,
+   "params": 13235648,
+   "window": 256,
+   "train_chars": 200000000.0,
+   "test_bpb": 1.25386,
+   "test_token_ppl": 28.14092,
+   "test_acc": 0.39074,
+   "blimp_covered": 0.68741,
+   "blimp": 0.67065,
+   "blimp_terms": {
+    "anaphor_agreement": 0.8045,
+    "argument_structure": 0.6994285714285714,
+    "binding": 0.7047857142857142,
+    "control_raising": 0.6826,
+    "determiner_noun_agreement": 0.798,
+    "ellipsis": 0.705,
+    "filler_gap_dependency": 0.6484285714285715,
+    "irregular_forms": 0.88,
+    "island_effects": 0.516875,
+    "npi_licensing": 0.49914285714285717,
+    "quantifiers": 0.6295,
+    "s-selection": 0.763,
+    "subject_verb_agreement": 0.7193333333333334
+   },
+   "lambada_acc": 0.05511,
+   "lambada_acc_covered": 0.05782,
+   "lambada_ppl": 3434.50489
   },
   {
    "id": "florianopolis_v3",

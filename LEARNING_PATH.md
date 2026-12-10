@@ -37,6 +37,8 @@ Lo que ya construiste a mano (backprop, RNN, atención, transformer) es justamen
 4. **Hacer a mano el núcleo**: escribir tú la parte marcada como núcleo en cada módulo, aunque la IA haga el resto (carga de datos, gráficos, loops).
 5. **Variar algo**: cambiar un hiperparámetro o una pieza por decisión propia y explicar el efecto.
 
+**Tutor:** la skill `/tutor` (en `.claude/skills/tutor/`) aplica estas reglas en Claude Code. Modos: `quiz`, `repaso` (espaciado, con registro en `learning/repaso.md`), `explicar`, `nucleo` (te guía a escribir el núcleo sin dártelo hecho), `revisar` y `plan`. Para el día a día también sirve el estilo de salida integrado `/output-style learning`, que deja partes del código marcadas con `TODO(human)` para que las escribas tú.
+
 ## Hecho
 
 - [x] **Fundamentos** (`basics/01–11`): perceptrón, gradient descent, redes mono/bi/N capas, XOR en PyTorch/TF/Keras/sklearn, one-hot.

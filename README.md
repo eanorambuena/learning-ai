@@ -2,6 +2,8 @@
 
 **Python 3.12 requerido** — Para TensorFlow, usar entorno `tfenv` con `conda activate tfenv`.
 
+**Qué sigue:** el plan de estudio completo (visión, generativos, RL, post-entrenamiento de LLM, ML clásico) está en [LEARNING_PATH.md](LEARNING_PATH.md).
+
 ## Instalación
 
 ```bash

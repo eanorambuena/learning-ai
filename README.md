@@ -192,3 +192,36 @@ Paper clave: "The Depth Delusion: Why Transformers Should Be Wider, Not Deeper".
 - A escala 7B: 32L×4096W (6.92B) supera a 64L×2816W (7.08B) por 0.12 nats
 
 **Implicación práctica:** para un presupuesto de parámetros fijo, priorizar width sobre depth. Ezeiza se diseñó con esta filosofía: 6 layers + 320 dim en vez de 8 layers + 256 dim.
+
+## Literatura
+
+### Usada en los notebooks
+
+| Paper | Dónde se usa |
+|-------|--------------|
+| Mikolov et al. 2013, *Efficient Estimation of Word Representations in Vector Space* / *Distributed Representations of Words and Phrases* (word2vec) | 11–17, `myWord2Vec/` |
+| Bahdanau, Cho & Bengio 2015, *Neural Machine Translation by Jointly Learning to Align and Translate* | 20 (RNN + attention) |
+| Pascanu, Mikolov & Bengio 2013, *On the difficulty of training recurrent neural networks* | 19 en adelante (gradient clipping, `clipnorm`) |
+| Vaswani et al. 2017, *Attention Is All You Need* | 21+ (self-attention, encoding posicional sinusoidal, meta del roadmap) |
+| Ba, Kiros & Hinton 2016, *Layer Normalization* | 22+ |
+| Xiong et al. 2020, *On Layer Normalization in the Transformer Architecture* | 24_v2+ (pre-norm destraba profundidad) |
+| Kingma & Ba 2015, *Adam* · Loshchilov & Hutter 2019, *Decoupled Weight Decay Regularization* (AdamW) | Adam en todos; AdamW en Florianópolis v4/v5 |
+| Loshchilov & Hutter 2017, *SGDR* (decaimiento coseno) · Goyal et al. 2017 (warmup lineal) | 26_v3+ |
+| Press & Wolf 2017, *Using the Output Embedding to Improve Language Models* · Inan et al. 2017 (weight tying) | 26_v3+ |
+| Yang et al. 2018, *Breaking the Softmax Bottleneck* · Godey et al. 2024, *Why do small language models underperform?* (arXiv:2404.07647) | Florianópolis v4 (quitar el cuello de 128 dims; explica el salto en LAMBADA) |
+| Sennrich, Haddow & Birch 2016, *Neural Machine Translation of Rare Words with Subword Units* (BPE) · Radford et al. 2019, *GPT-2* (BPE a nivel de bytes) | 27 (Florianópolis) |
+| Merity et al. 2017, *Pointer Sentinel Mixture Models* (WikiText-103) | datos de 15_v3+ |
+| Kaplan et al. 2020, *Scaling Laws for Neural Language Models* | Florianópolis v5 (LR automático, N sin embedding) |
+| Hoffmann et al. 2022, *Training Compute-Optimal Large Language Models* (Chinchilla, ~20 tokens/param) | Florianópolis v5 (tamaño óptimo para el cómputo de v4) |
+| Muennighoff et al. 2023, *Scaling Data-Constrained Language Models* (arXiv:2305.16264) | Florianópolis v5 (hasta ~4 epochs ≈ datos nuevos) |
+| Micikevicius et al. 2018, *Mixed Precision Training* · Kalamkar et al. 2019, *A Study of BFLOAT16 for Deep Learning Training* | 24_v4 (fp16, NaN), Florianópolis v5 (bf16) |
+| Liu, Bauer & Manning 2025, *Drop Dropout on Single-Epoch Language Model Pretraining* | Florianópolis v4/v5 (`DROPOUT = 0`) |
+| Paperno et al. 2016, *The LAMBADA dataset* · Warstadt et al. 2020, *BLiMP* | benchmarks (28/29) |
+| *The Depth Delusion* (arXiv:2601.20994, 2026) | diseño de Ezeiza (ancho > profundidad) |
+
+### Para leer después (régimen chico y con pocos datos)
+
+- *Pre-training under infinite compute* (arXiv:2509.14786, 2025): con 200M tokens fijos, combinar más epochs, regularización fuerte, más parámetros y ensembles llega al mismo loss con ~5× menos datos. Muy cercano a nuestro caso (~250M tokens).
+- *Prescriptive Scaling Laws for Data Constrained Training* (arXiv:2605.01640, 2026): Chinchilla con penalización por repetir datos; sirve para decidir epochs vs. parámetros.
+- *Architectural Trade-offs in Small Language Models Under Compute Constraints* (arXiv:2512.20877, 2025): técnicas que funcionan en modelos grandes no siempre se transfieren a modelos chicos (consistente con descartar RoPE/SwiGLU/RMSNorm en v5).
+- *IMU-1* (arXiv:2602.02522, 2026) y *L20-Edu-135M* (arXiv:2606.22189, 2026): recetas de entrenamiento eficiente para modelos de 100–400M en una GPU.

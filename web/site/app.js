@@ -117,12 +117,12 @@ async function run() {
 
 
 // ---------- gráficos de benchmarks ----------
-const FAMILIES = [
-  ['mini', 'Mini transformer', 's1'], ['santiago', 'Santiago', 's2'],
-  ['ezeiza', 'Ezeiza', 's3'], ['florianopolis', 'Florianópolis', 's4'],
+const FAMILIES = [  // [nombre, clase de color]: orden fijo, del más antiguo al más nuevo
+  ['Word2Vec', 's1'], ['RNN', 's2'], ['Self-attention', 's3'], ['Mini transformer', 's4'],
+  ['Santiago', 's5'], ['Ezeiza', 's6'], ['Florianópolis', 's7'],
 ];
-const familyOf = m => FAMILIES.find(([k]) => m.id.startsWith(k));
-const versionOf = m => m.id.startsWith('mini') ? 1 : +(m.id.match(/_v(\d+)/)?.[1] ?? 1);
+const familyOf = m => { const f = FAMILIES.find(([n]) => n === m.family); return f && [f[0], f[0], f[1]]; };
+const versionOf = m => m.version ?? 1;
 const SVGNS = 'http://www.w3.org/2000/svg';
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 let tipEl;
@@ -135,50 +135,58 @@ const niceMax = (v, step) => Math.ceil(v / step) * step;
 
 function familyChart(box, models) {
   // Inteligencia por familia: BLiMP en vocab (el único examen que corren todos) según la versión.
-  const W = 640, H = 280, L = 44, R = 110, T = 12, B = 34;
+  const W = 640, H = 310, L = 44, R = 150, T = 12, B = 44;
   const pts = models.filter(m => m.blimp_covered != null && familyOf(m));
   const ys = pts.map(m => 100 * m.blimp_covered);
   const y0 = Math.floor(Math.min(...ys) / 5) * 5, y1 = niceMax(Math.max(...ys), 5);
-  const vmax = Math.max(...pts.map(versionOf));
-  const X = v => L + (v - 1) / (vmax - 1) * (W - L - R), Y = v => T + (y1 - v) / (y1 - y0) * (H - T - B);
+  // Eje X: parámetros en escala log (lo habitual en scaling laws: Kaplan, Chinchilla)
+  const lx = m => Math.log10(m.params);
+  const x0 = Math.floor(Math.min(...pts.map(lx)) * 2) / 2, x1 = Math.ceil(Math.max(...pts.map(lx)) * 2) / 2;
+  const X = m => L + (lx(m) - x0) / (x1 - x0) * (W - L - R), Y = v => T + (y1 - v) / (y1 - y0) * (H - T - B);
+  const fmtP = p => p >= 1e6 ? `${p / 1e6}M` : `${p / 1e3}K`;
   let g = '';
   for (let v = y0; v <= y1; v += 5) g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v}%</text>`;
-  for (let v = 1; v <= vmax; v++) g += `<text x="${X(v)}" y="${H - 12}" text-anchor="middle">v${v}</text>`;
-  box.innerHTML = `<h3>Inteligencia por familia</h3><p class="note">BLiMP en vocab (% de pares gramaticales bien elegidos; azar = 50%) según la versión de cada familia. Es el único examen que todos los modelos pueden hacer.</p>`;
+  for (let e = Math.ceil(x0); e <= x1; e++) for (const k of [1, 3]) {
+    const p = k * 10 ** e, xv = L + (Math.log10(p) - x0) / (x1 - x0) * (W - L - R);
+    if (Math.log10(p) >= x0 && Math.log10(p) <= x1) g += `<text x="${xv}" y="${H - 12}" text-anchor="middle">${fmtP(p)}</text>`;
+  }
+  g += `<text x="${(W - R + L) / 2}" y="${H}" text-anchor="middle">parámetros (escala log)</text>`;
+  box.innerHTML = `<h3>Inteligencia por familia</h3><p class="note">BLiMP en vocab (% de pares gramaticales bien elegidos; azar = 50%) según el tamaño del modelo; cada línea une las versiones de una familia en orden. Es el único examen que todos los modelos pueden hacer.</p>`;
   const svg = document.createElementNS(SVGNS, 'svg');
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', 'BLiMP en vocab por versión de cada familia');
   svg.innerHTML = g;
-  for (const [key, name, cls] of FAMILIES) {
+  for (const [key, cls] of FAMILIES) {
+    const name = key;
     const fam = pts.filter(m => familyOf(m)[0] === key).sort((a, b) => versionOf(a) - versionOf(b));
     if (!fam.length) continue;
     const grp = document.createElementNS(SVGNS, 'g'); grp.setAttribute('class', cls);
-    const d = fam.map((m, i) => `${i ? 'L' : 'M'}${X(versionOf(m))},${Y(100 * m.blimp_covered)}`).join('');
+    const d = fam.map((m, i) => `${i ? 'L' : 'M'}${X(m)},${Y(100 * m.blimp_covered)}`).join('');
     let inner = `<path d="${d}" fill="none" stroke="var(--c)" stroke-width="2" stroke-linejoin="round"/>`;
     const last = fam.at(-1);
-    inner += `<text class="val" x="${X(versionOf(last)) + 10}" y="${Y(100 * last.blimp_covered) + 4}">${esc(name)} ${(100 * last.blimp_covered).toFixed(1)}%</text>`;
+    inner += `<text class="val" x="${X(last) + 10}" y="${Y(100 * last.blimp_covered) + 4}">${esc(name)} ${(100 * last.blimp_covered).toFixed(1)}%</text>`;
     grp.innerHTML = inner;
     for (const m of fam) {
       const c = document.createElementNS(SVGNS, 'circle');
-      c.setAttribute('cx', X(versionOf(m))); c.setAttribute('cy', Y(100 * m.blimp_covered)); c.setAttribute('r', 5);
+      c.setAttribute('cx', X(m)); c.setAttribute('cy', Y(100 * m.blimp_covered)); c.setAttribute('r', 5);
       c.setAttribute('fill', 'var(--c)'); c.setAttribute('stroke', 'var(--card)'); c.setAttribute('stroke-width', 2);
       grp.appendChild(c);
       const hit = document.createElementNS(SVGNS, 'circle');
-      hit.setAttribute('cx', X(versionOf(m))); hit.setAttribute('cy', Y(100 * m.blimp_covered)); hit.setAttribute('r', 14); hit.setAttribute('fill', 'transparent');
+      hit.setAttribute('cx', X(m)); hit.setAttribute('cy', Y(100 * m.blimp_covered)); hit.setAttribute('r', 14); hit.setAttribute('fill', 'transparent');
       tip(hit, `<b>${esc(m.title)}</b><br>BLiMP en vocab ${(100 * m.blimp_covered).toFixed(1)}% · ${(m.params / 1e6).toFixed(1)}M params`);
       grp.appendChild(hit);
     }
     svg.appendChild(grp);
   }
   box.appendChild(svg);
-  box.insertAdjacentHTML('beforeend', '<div class="legend">' + FAMILIES.map(([, n, c]) => `<span class="${c}">${n}</span>`).join('') + '</div>');
+  box.insertAdjacentHTML('beforeend', '<div class="legend">' + FAMILIES.map(([n, c]) => `<span class="${c}">${n}</span>`).join('') + '</div>');
 }
 
 function barPanel(box, models, { title, note, key, fmt, zoom, minBetter }) {
   // Estilo "tarjeta de benchmark": una barra por modelo, color = familia, valor arriba.
   const ms = models.filter(m => m[key] != null && familyOf(m));
   if (!ms.length) return;
-  const W = 300, H = 190, T = 18, B = 40, L = 6, gap = 2;
+  const W = 640, H = 200, T = 18, B = 40, L = 6, gap = 2;
   const vals = ms.map(m => m[key]);
   const lo = zoom ?? 0, hi = Math.max(...vals);
   const bw = (W - 2 * L) / ms.length;
@@ -196,7 +204,7 @@ function barPanel(box, models, { title, note, key, fmt, zoom, minBetter }) {
     const r = Math.min(4, w / 2);
     grp.innerHTML = `<path d="M${x},${H - B}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${H - B}Z" fill="var(--c)" opacity="${v === best ? 1 : 0.55}"/>` +
       (v === best || ms.length <= 6 ? `<text class="val" x="${x + w / 2}" y="${y - 5}" text-anchor="middle">${fmt(v)}</text>` : '') +
-      `<text x="${x + w / 2}" y="${H - B + 14}" text-anchor="middle">${esc(familyOf(m)[1].slice(0, 4))}.</text>` +
+      `<text x="${x + w / 2}" y="${H - B + 14}" text-anchor="middle">${esc(familyOf(m)[1].slice(0, 3))}</text>` +
       `<text x="${x + w / 2}" y="${H - B + 27}" text-anchor="middle">v${versionOf(m)}</text>`;
     const hit = document.createElementNS(SVGNS, 'rect');
     Object.entries({ x: x, y: T, width: w, height: H - T - B, fill: 'transparent' }).forEach(([a, b]) => hit.setAttribute(a, b));
@@ -217,6 +225,16 @@ function benchCharts(data) {
   barPanel(panels, data.models, { title: 'WikiText-103 test', note: 'bits por byte (solo BPE); menor es mejor (eje desde 1.0)', key: 'test_bpb', fmt: v => v.toFixed(3), zoom: 1, minBetter: true });
 }
 
+// versiones sin pesos evaluables todavía: salen en la tabla con el motivo
+const PENDING = [
+  ['23 mini transformer', 'sin pesos guardados; se reentrena en GPU cuando termine Florianópolis'],
+  ['23_v2 mini transformer', 'sin pesos guardados; se reentrena en GPU cuando termine Florianópolis'],
+  ['Santiago v1', 'sin pesos guardados (~73 min/epoch en CPU); se reentrena en GPU'],
+  ['Santiago v4', 'fp16 divergió a NaN: no hay pesos'],
+  ['Florianópolis v2', 'entrenando'],
+  ['Florianópolis v5', 'en cola, después de v2'],
+];
+
 async function benchmarks() {
   let data;
   try { data = await (await fetch('benchmarks.json')).json(); } catch { return; }
@@ -224,7 +242,7 @@ async function benchmarks() {
   const cols = [
     ['Modelo', m => m.title],
     ['Params', m => (m.params / 1e6).toFixed(1) + 'M'],
-    ['Train', m => Math.round(m.train_chars / 1e6) + 'M chars'],
+    ['Train', m => m.train_chars == null ? 'gaianet/london' : Math.round(m.train_chars / 1e6) + 'M chars'],
     ['Test bits/byte', m => m.test_bpb?.toFixed(3), 'min'],
     ['Test ppl/palabra', m => m.test_word_ppl == null ? null : `${m.test_word_ppl.toFixed(1)} (${pct(m.test_coverage)} cob.)`],
     ['BLiMP en vocab', m => pct(m.blimp_covered), 'max'],
@@ -244,7 +262,9 @@ async function benchmarks() {
       const v = f(m);
       const cls = v == null ? 'na' : (raw[name] && m[raw[name]] === best[name] ? 'best' : '');
       return `<td class="${cls}">${v ?? '—'}</td>`;
-    }).join('') + '</tr>').join('') + '</tbody>';
+    }).join('') + '</tr>').join('') +
+    PENDING.filter(([t]) => !data.models.some(m => m.title.startsWith(t))).map(([t, why]) =>
+      `<tr><td>${t}</td><td class="na" colspan="${cols.length - 1}" style="text-align:left">${why}</td></tr>`).join('') + '</tbody>';
   const d = data.datasets;
   $('#bench-meta').textContent = `WikiText-103 test: ${d.test.articles} artículos, ${(d.test.chars / 1e6).toFixed(2)}M chars · ` +
     `BLiMP: ${d.blimp.pairs.toLocaleString()} pares (${d.blimp.covered.toLocaleString()} en vocab) · ` +

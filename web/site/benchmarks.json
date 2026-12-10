@@ -30,7 +30,9 @@
    "blimp_covered": 0.58003,
    "lambada_acc": 0.0,
    "lambada_acc_covered": 0.0,
-   "lambada_ppl": 8493975.98373
+   "lambada_ppl": 8493975.98373,
+   "family": "Mini transformer",
+   "version": 3
   },
   {
    "id": "santiago_v2",
@@ -45,11 +47,13 @@
    "blimp_covered": 0.62111,
    "lambada_acc": 0.00097,
    "lambada_acc_covered": 0.00237,
-   "lambada_ppl": 44109.24874
+   "lambada_ppl": 44109.24874,
+   "family": "Santiago",
+   "version": 2
   },
   {
    "id": "santiago_v4",
-   "title": "Santiago v4",
+   "title": "Santiago v3",
    "kind": "word",
    "params": 2761716,
    "window": 32,
@@ -60,7 +64,9 @@
    "blimp_covered": 0.62152,
    "lambada_acc": 0.00039,
    "lambada_acc_covered": 0.00095,
-   "lambada_ppl": 54097.95792
+   "lambada_ppl": 54097.95792,
+   "family": "Santiago",
+   "version": 3
   },
   {
    "id": "ezeiza_v1",
@@ -75,7 +81,9 @@
    "blimp_covered": 0.63718,
    "lambada_acc": 0.0033,
    "lambada_acc_covered": 0.00806,
-   "lambada_ppl": 32684.33554
+   "lambada_ppl": 32684.33554,
+   "family": "Ezeiza",
+   "version": 1
   },
   {
    "id": "ezeiza_v2",
@@ -90,7 +98,9 @@
    "blimp_covered": 0.63575,
    "lambada_acc": 0.00485,
    "lambada_acc_covered": 0.01185,
-   "lambada_ppl": 12722.77741
+   "lambada_ppl": 12722.77741,
+   "family": "Ezeiza",
+   "version": 2
   },
   {
    "id": "ezeiza_v3",
@@ -105,7 +115,9 @@
    "blimp_covered": 0.65304,
    "lambada_acc": 0.00602,
    "lambada_acc_covered": 0.01469,
-   "lambada_ppl": 8413.51533
+   "lambada_ppl": 8413.51533,
+   "family": "Ezeiza",
+   "version": 3
   },
   {
    "id": "ezeiza_v4",
@@ -120,7 +132,9 @@
    "blimp_covered": 0.66524,
    "lambada_acc": 0.0229,
    "lambada_acc_covered": 0.05592,
-   "lambada_ppl": 2607.74113
+   "lambada_ppl": 2607.74113,
+   "family": "Ezeiza",
+   "version": 4
   },
   {
    "id": "florianopolis",
@@ -151,7 +165,9 @@
    },
    "lambada_acc": 0.03144,
    "lambada_acc_covered": 0.02938,
-   "lambada_ppl": 4744.77957
+   "lambada_ppl": 4744.77957,
+   "family": "Florianópolis",
+   "version": 1
   },
   {
    "id": "florianopolis_v3",
@@ -182,7 +198,9 @@
    },
    "lambada_acc": 0.03629,
    "lambada_acc_covered": 0.03839,
-   "lambada_ppl": 4342.05972
+   "lambada_ppl": 4342.05972,
+   "family": "Florianópolis",
+   "version": 3
   },
   {
    "id": "florianopolis_v4",
@@ -213,7 +231,9 @@
    },
    "lambada_acc": 0.0916,
    "lambada_acc_covered": 0.09336,
-   "lambada_ppl": 1509.64467
+   "lambada_ppl": 1509.64467,
+   "family": "Florianópolis",
+   "version": 4
   }
  ]
 }

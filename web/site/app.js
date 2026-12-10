@@ -278,7 +278,7 @@ const PENDING = [
 
 async function benchmarks() {
   let data;
-  try { data = await (await fetch('benchmarks.json')).json(); } catch { return; }
+  try { data = await (await fetch('benchmarks.json', { cache: 'no-cache' })).json(); } catch { return; }
   const pct = v => v == null ? null : (100 * v).toFixed(1) + '%';
   const cols = [
     ['Modelo', m => m.title],
@@ -317,7 +317,7 @@ async function benchmarks() {
 async function main() {
   benchmarks();
   $('#status').textContent = `TF.js ${tf.version.tfjs} · backend ${tf.getBackend()}`;
-  metas = await (await fetch('models/models.json')).json();
+  metas = await (await fetch('models/models.json', { cache: 'no-cache' })).json();
   const grid = $('#models');
   metas.forEach(m => grid.appendChild(card(m)));
   $('#go').addEventListener('click', run);

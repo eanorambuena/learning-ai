@@ -54,3 +54,35 @@ Si cambia la arquitectura (dims, capas, vocab), borrar `checkpoints/<modelo>/` a
 
 - Commitear el notebook con sus salidas y un mensaje con el resultado (p. ej. `feat: Florianópolis v3 run finished (val X.XXXX bits/byte)`).
 - Pesos: commitear solo la versión sin optimizador (`*_noopt.weights.h5`); los `.weights.h5` con optimizador y `backup/` no se suben.
+
+## Entorno local: ASUS ROG Zephyrus G14 (RTX 3060 Laptop 6 GB) + WSL2
+
+Trucos y problemas ya resueltos. Si se descubre otro, agregarlo acá.
+
+### GPU: TensorFlow solo ve ~3.5 GB de los 6 GB
+
+- Bajo WSL2, el asignador por defecto de TF (BFC) crea la GPU con **3582 MB** aunque esté vacía (`Created device ... with 3582 MB memory` en el log) y se queda sin memoria al pasar ~3 GiB. Modelos chicos (Florianópolis v1/v2, Santiago) caben; **Florianópolis v5 (19.8M params) no**: falla con `ResourceExhaustedError` al empezar la epoch 1.
+- **Solución**: usar el asignador asíncrono de CUDA, que sí llega a los 6 GB (probado: BFC 3.0 GiB máx., async 6 GiB):
+
+  ```bash
+  TF_GPU_ALLOCATOR=cuda_malloc_async papermill X.ipynb X.ipynb --log-output
+  ```
+
+- Si se pasa de la VRAM real, WSL puede derramar a RAM del sistema: entrena, pero más lento (mirar ms/step).
+- No sirve correr TF desde PowerShell/Windows nativo: TF no soporta GPU en Windows desde 2.10. WSL es la única vía.
+- `nvidia-smi` dentro de WSL a veces muestra `0 MiB` usados aunque haya un entrenamiento corriendo: no fiarse de eso para saber si la GPU está libre.
+- Con `bash -lc` sin activar el entorno (`source ~/miniconda/bin/activate tfenv`) TF no encuentra la GPU (`No matching devices found for 'GPU:0'`). papermill con `-k tfenv` sí la encuentra.
+
+### Que el computador no se suspenda en entrenamientos largos
+
+Windows suspendía el equipo por inactividad y cortaba el entrenamiento. Se desactivó suspender e hibernar por inactividad, enchufado y con batería (la tapa cerrada sí suspende, y la batería crítica hiberna, a propósito):
+
+```powershell
+powercfg /change standby-timeout-ac 0; powercfg /change standby-timeout-dc 0
+powercfg /change hibernate-timeout-ac 0; powercfg /change hibernate-timeout-dc 0
+```
+
+### Temperatura y ventiladores
+
+- Con calor la GPU se frena por temperatura (`nvidia-smi -q -d PERFORMANCE`: *HW Thermal Slowdown*, código `0x20`; ~86–89 °C, reloj cae a ~300–900 MHz). Ayuda: base con ventilador, tapa abierta, parte trasera elevada, ventanas abiertas; entrenar de noche.
+- Ventiladores al máximo / modo Turbo: **por ahora solo a mano** (Armoury Crate, o Fn+F5 para cambiar Silencioso/Rendimiento/Turbo). Desde WSL no hay acceso a los ventiladores, y la interfaz WMI de ASUS (`root/wmi` → `AsusAtkWmi_WMNB`) da *Acceso denegado* sin administrador. G-Helper no está instalado. Pendiente: automatizarlo.

@@ -1,0 +1,9 @@
+{
+ "chunks_done": 1,
+ "total_chunks": 8,
+ "subepochs": 4,
+ "batch_size": 32,
+ "step": 13216,
+ "best_val_loss": 5.953317642211914,
+ "last_val_loss": 5.953317642211914
+}

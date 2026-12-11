@@ -43,13 +43,13 @@
    "params": 432795,
    "window": 5,
    "train_chars": null,
-   "test_word_ppl": 287439.32193,
-   "test_acc": 0.04208,
+   "test_word_ppl": 289288.84306,
+   "test_acc": 0.04197,
    "test_coverage": 0.61015,
-   "blimp_covered": 0.54007,
+   "blimp_covered": 0.53457,
    "lambada_acc": 0.0,
    "lambada_acc_covered": 0.0,
-   "lambada_ppl": 2214500.45099
+   "lambada_ppl": 2301854.50594
   },
   {
    "id": "rnn_19",
@@ -60,13 +60,13 @@
    "params": 432795,
    "window": 64,
    "train_chars": null,
-   "test_word_ppl": 137269.08699,
-   "test_acc": 0.05056,
+   "test_word_ppl": 136788.42089,
+   "test_acc": 0.05075,
    "test_coverage": 0.61015,
-   "blimp_covered": 0.52115,
+   "blimp_covered": 0.52583,
    "lambada_acc": 0.0,
    "lambada_acc_covered": 0.0,
-   "lambada_ppl": 680893.34552
+   "lambada_ppl": 684426.42147
   },
   {
    "id": "rnn_attn_20",
@@ -77,13 +77,13 @@
    "params": 647579,
    "window": 5,
    "train_chars": null,
-   "test_word_ppl": 348987.04887,
-   "test_acc": 0.04803,
+   "test_word_ppl": 347602.68271,
+   "test_acc": 0.0484,
    "test_coverage": 0.61015,
-   "blimp_covered": 0.53295,
+   "blimp_covered": 0.53091,
    "lambada_acc": 0.0,
    "lambada_acc_covered": 0.0,
-   "lambada_ppl": 4392558.80492
+   "lambada_ppl": 4178801.44628
   },
   {
    "id": "sa_21",
@@ -94,13 +94,13 @@
    "params": 441051,
    "window": 5,
    "train_chars": null,
-   "test_word_ppl": 12432751.24447,
-   "test_acc": 0.04474,
+   "test_word_ppl": 12373239.37202,
+   "test_acc": 0.0447,
    "test_coverage": 0.61015,
-   "blimp_covered": 0.53346,
-   "lambada_acc": 0.0,
-   "lambada_acc_covered": 0.0,
-   "lambada_ppl": 2683388341.12632
+   "blimp_covered": 0.53427,
+   "lambada_acc": 0.00019,
+   "lambada_acc_covered": 0.00047,
+   "lambada_ppl": 2404572454.79176
   },
   {
    "id": "sa_21_v2",
@@ -111,13 +111,13 @@
    "params": 441051,
    "window": 32,
    "train_chars": null,
-   "test_word_ppl": 1690.63055,
+   "test_word_ppl": 1689.98775,
    "test_acc": 0.13049,
    "test_coverage": 0.61015,
-   "blimp_covered": 0.54657,
+   "blimp_covered": 0.55298,
    "lambada_acc": 0.0,
    "lambada_acc_covered": 0.0,
-   "lambada_ppl": 5409.84292
+   "lambada_ppl": 5432.22386
   },
   {
    "id": "sa_21_v3",
@@ -128,13 +128,13 @@
    "params": 441051,
    "window": 5,
    "train_chars": null,
-   "test_word_ppl": 381715977.29555,
-   "test_acc": 0.04888,
+   "test_word_ppl": 384831074.09276,
+   "test_acc": 0.04821,
    "test_coverage": 0.61015,
-   "blimp_covered": 0.53335,
-   "lambada_acc": 0.0,
-   "lambada_acc_covered": 0.0,
-   "lambada_ppl": 29025177703.76246
+   "blimp_covered": 0.52908,
+   "lambada_acc": 0.00019,
+   "lambada_acc_covered": 0.00047,
+   "lambada_ppl": 28416979777.23181
   },
   {
    "id": "mini_22",
@@ -145,13 +145,13 @@
    "params": 524187,
    "window": 5,
    "train_chars": null,
-   "test_word_ppl": 72091024.92984,
-   "test_acc": 0.03228,
+   "test_word_ppl": 71909467.70153,
+   "test_acc": 0.03163,
    "test_coverage": 0.61015,
-   "blimp_covered": 0.52949,
+   "blimp_covered": 0.52451,
    "lambada_acc": 0.00019,
    "lambada_acc_covered": 0.00047,
-   "lambada_ppl": 3526222954.96649
+   "lambada_ppl": 2958569389.88284
   },
   {
    "id": "mini_22_v2",
@@ -162,13 +162,13 @@
    "params": 524187,
    "window": 5,
    "train_chars": null,
-   "test_word_ppl": 155294794.08362,
-   "test_acc": 0.04701,
+   "test_word_ppl": 155603799.60617,
+   "test_acc": 0.04677,
    "test_coverage": 0.61015,
-   "blimp_covered": 0.52949,
+   "blimp_covered": 0.52786,
    "lambada_acc": 0.0,
    "lambada_acc_covered": 0.0,
-   "lambada_ppl": 3382071842.3888
+   "lambada_ppl": 3888667404.31874
   },
   {
    "id": "mini_23",
@@ -179,13 +179,13 @@
    "params": 1300544,
    "window": 5,
    "train_chars": 5000000.0,
-   "test_word_ppl": 238.26677,
-   "test_acc": 0.18006,
+   "test_word_ppl": 238.40112,
+   "test_acc": 0.17987,
    "test_coverage": 0.68807,
-   "blimp_covered": 0.56935,
+   "blimp_covered": 0.57098,
    "lambada_acc": 0.0,
    "lambada_acc_covered": 0.0,
-   "lambada_ppl": 25851.09031
+   "lambada_ppl": 26571.84867
   },
   {
    "id": "mini_23_v2",
@@ -196,13 +196,13 @@
    "params": 2662644,
    "window": 5,
    "train_chars": 5000000.0,
-   "test_word_ppl": 406.67222,
-   "test_acc": 0.17415,
+   "test_word_ppl": 407.26684,
+   "test_acc": 0.1742,
    "test_coverage": 0.8301,
-   "blimp_covered": 0.56356,
+   "blimp_covered": 0.5605,
    "lambada_acc": 0.0,
    "lambada_acc_covered": 0.0,
-   "lambada_ppl": 80326.15476
+   "lambada_ppl": 80658.64422
   },
   {
    "id": "santiago_v3",
@@ -213,13 +213,13 @@
    "params": 2761716,
    "window": 32,
    "train_chars": 20000000.0,
-   "test_word_ppl": 180.44515,
-   "test_acc": 0.21613,
+   "test_word_ppl": 179.52597,
+   "test_acc": 0.21653,
    "test_coverage": 0.8301,
-   "blimp_covered": 0.58694,
-   "lambada_acc": 0.00039,
-   "lambada_acc_covered": 0.00095,
-   "lambada_ppl": 51146.74251
+   "blimp_covered": 0.58206,
+   "lambada_acc": 0.00097,
+   "lambada_acc_covered": 0.00237,
+   "lambada_ppl": 49179.00139
   },
   {
    "id": "mini_23_v3",
@@ -471,6 +471,39 @@
    "lambada_acc": 0.0916,
    "lambada_acc_covered": 0.09336,
    "lambada_ppl": 1509.63475
+  },
+  {
+   "id": "florianopolis_v5",
+   "title": "Florianópolis v5",
+   "kind": "bpe",
+   "family": "Florianópolis",
+   "version": 5,
+   "params": 19764096,
+   "window": 256,
+   "train_chars": 518000000.0,
+   "test_bpb": 1.18291,
+   "test_token_ppl": 23.34463,
+   "test_acc": 0.4094,
+   "blimp_covered": 0.70999,
+   "blimp": 0.68966,
+   "blimp_terms": {
+    "anaphor_agreement": 0.889,
+    "argument_structure": 0.7134285714285714,
+    "binding": 0.7436428571428572,
+    "control_raising": 0.6856,
+    "determiner_noun_agreement": 0.844,
+    "ellipsis": 0.74,
+    "filler_gap_dependency": 0.6492857142857142,
+    "irregular_forms": 0.888,
+    "island_effects": 0.515625,
+    "npi_licensing": 0.493,
+    "quantifiers": 0.59075,
+    "s-selection": 0.8025,
+    "subject_verb_agreement": 0.7841666666666667
+   },
+   "lambada_acc": 0.09082,
+   "lambada_acc_covered": 0.0981,
+   "lambada_ppl": 1428.78572
   }
  ]
 }

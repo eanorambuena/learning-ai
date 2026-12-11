@@ -279,7 +279,6 @@ function barPanel(box, models, { title, note, key, fmt, zoom, minBetter }) {
 
 // próximos modelos del roadmap (README, fases 2–3): params calculados con sus dims
 const FUTURE = [
-  { title: 'Florianópolis v5', family: 'Florianópolis', params: 19.8e6, spec: '448 dims × 8 capas · 518M chars × 4 epochs · bf16', status: 'pausado' },
   { title: 'Schipol', params: 38e6, spec: '640 dims × 8 capas · ~760M tokens (Wikipedia + FineWeb-Edu)', status: 'planeado' },
   { title: 'Eindhoven (Transformer Base)', params: 63e6, spec: '768 dims × 8 capas · ~1.3B tokens', status: 'planeado' },
 ];
@@ -361,9 +360,7 @@ function benchCharts(data) {
 
 // versiones sin pesos evaluables todavía: salen en la tabla con el motivo
 const PENDING = [
-  ['Santiago v1', 'no aprende: post-norm con 6 capas y LR 1e-3 sin warmup se queda prediciendo la palabra más común (val acc 0.09; Xiong et al. 2020). Santiago v2 lo corrigió con pre-norm y 4 capas; no se reentrena'],
-  ['Florianópolis v5', 'pausado'],
-];
+  ['Santiago v1', 'no aprende: post-norm con 6 capas y LR 1e-3 sin warmup se queda prediciendo la palabra más común (val acc 0.09; Xiong et al. 2020). Santiago v2 lo corrigió con pre-norm y 4 capas; no se reentrena'],];
 
 async function benchmarks() {
   let data;

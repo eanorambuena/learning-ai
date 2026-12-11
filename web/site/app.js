@@ -361,7 +361,6 @@ function benchCharts(data) {
 
 // versiones sin pesos evaluables todavía: salen en la tabla con el motivo
 const PENDING = [
-  ['23 mini transformer', 'no se reentrena: mismo diseño frágil que Santiago v1 (post-norm, LR 1e-3 sin warmup) y cae en el atajo de la palabra más común (siempre "the", "and"; ver Lecciones). Desde 23_v2 los mini transformers sí aprenden y están en la tabla'],
   ['Santiago v1', 'no aprende: post-norm con 6 capas y LR 1e-3 sin warmup se queda prediciendo la palabra más común (val acc 0.09; Xiong et al. 2020). Santiago v2 lo corrigió con pre-norm y 4 capas; no se reentrena'],
   ['Florianópolis v5', 'pausado'],
 ];

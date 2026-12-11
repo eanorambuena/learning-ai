@@ -171,6 +171,23 @@
    "lambada_ppl": 3382071842.3888
   },
   {
+   "id": "mini_23",
+   "title": "23 mini transformer",
+   "kind": "word",
+   "family": "Mini transformer",
+   "version": 3,
+   "params": 1300544,
+   "window": 5,
+   "train_chars": 5000000.0,
+   "test_word_ppl": 238.26677,
+   "test_acc": 0.18006,
+   "test_coverage": 0.68807,
+   "blimp_covered": 0.56935,
+   "lambada_acc": 0.0,
+   "lambada_acc_covered": 0.0,
+   "lambada_ppl": 25851.09031
+  },
+  {
    "id": "mini_23_v2",
    "title": "23_v2 mini transformer",
    "kind": "word",

@@ -93,7 +93,7 @@ make run file=basics/01_perceptron_mse.py
 | 21_v3 | Self-Attention (trainable emb) | ~8M | — | 5 | 1 SA | v2 | — | 0.749 |
 | 22 | Mini Transformer (causal+last) | ~2.5M | 128 | 5 | 3 SA+FFN | v2 | — | 0.641 |
 | 22_v2 | Mini Transformer (trainable emb) | ~8M | 128 | 5 | 3 SA+FFN | v2 | — | **0.755** |
-| 23 | + warmup + label smoothing | ~8M | 128 | 5 | 3 SA+FFN | v3 | 50K | 0.139 (stuck: siempre "the"/"and"; no se reentrena) |
+| 23 | + warmup + label smoothing | ~8M | 128 | 5 | 3 SA+FFN | v3 | 50K | 0.139 (stuck: siempre "the"/"and"); reentrenado con `SEED=2`: 0.180 |
 | 23_v2 | + Word2Vec v4 | ~8M | 128 | 5 | 3 SA+FFN | v4 | 50K | 0.171 |
 | 23_v3 | + Teacher Forcing + W32 | ~8M | 128 | 32 | 3 SA+FFN | v4 | 50K | **0.342** |
 | 24 | + 6L post-norm (stuck) | ~3.5M | 128 | 32 | 6 SA+FFN | v4 | 20M | 0.090 (no se reentrena) |
@@ -113,7 +113,7 @@ make run file=basics/01_perceptron_mse.py
 3. **RNN + Bahdanau Attention** — 0.575 con solo 128 params entrenables
 4. **Teacher forcing rompe el plateau** — 0.171 (23_v2, last-token) → 0.342 (23_v3, teacher forcing + W32)
 5. **Post-norm + 6 capas sin clipnorm diverge** — accuracy plana en 0.09 desde epoch 1. Warmup no ayuda.
-6. **Post-norm sin warmup puede caer en el atajo de la palabra más común** — 23 y 24 (Santiago v1) quedaron prediciendo siempre "the"/"and" sin importar el contexto; no se reentrenan ni entran al benchmark (29). 23_v2 tiene la misma arquitectura pero su corrida sí aprendió (predicciones dependen del contexto, ppl 407 en el test oficial): desde 23_v2 todos los modelos están en el benchmark.
+6. **Post-norm sin warmup puede caer en el atajo de la palabra más común** — 23 y 24 (Santiago v1) quedaron prediciendo siempre "the"/"and" sin importar el contexto. Depende de la inicialización: 23 reentrenado con `SEED=1` volvió a caer, pero con `SEED=2` aprendió (test acc 0.180, ppl 238 en el test oficial con 69% de cobertura) y entra al benchmark (29). 23_v2 tiene la misma arquitectura y su corrida también aprendió. Santiago v1 (6 capas) no se reentrena ni entra al benchmark.
 7. **Pre-norm + clipnorm destraba profundidad** — 24_v2 con 4 capas pre-norm + Adam(clipnorm=1.0) mejora estable sin warmup.
 8. **LR constante > warmup para modelos chicos** — warmup fue contraproducente con 128-dim y 6 capas. LR constante (0.001) funciona mejor.
 9. **v4 embeddings** — wikitext-103 con vocab 9K, dim 128, sin filtro `len>1`. Word2VecLoader soporta multi-versión.

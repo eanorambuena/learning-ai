@@ -122,6 +122,13 @@
       <p><b>¿Y el mini transformer 23?</b> Usa el mismo diseño frágil (post-norm, learning rate 1e-3 sin <i>warmup</i>; aunque se llama "warmup", el <i>scheduler</i> quedó desactivado), pero con solo 3 pasos. Con 3 pasos a veces aprende y a veces no: depende de cómo arranque al azar. Su primera corrida cayó en el atajo: daba lo mismo qué frase le pasaras, siempre respondía "the" (16%) y "and" (5%). Al reentrenarlo fijando la semilla, con la semilla 1 volvió a caer (siempre "the"), pero con la semilla 2 aprendió: sus predicciones dependen de la frase (tras "bank of england is located" dice "in" 40%, "on" 14%, "at" 12%). Esa corrida es la que está en la tabla de benchmarks.</p>
       <p><b>23_v2 y los siguientes también aprenden.</b> 23_v2 tiene la misma arquitectura (solo cambia el vocabulario: Word2Vec v4, 9204 palabras), y su entrenamiento tampoco cayó en el atajo (tras "bank of england is located" dice "in" 41% y "on" 21%). 23_v3, Santiago v2 en adelante, Ezeiza y Florianópolis también aprenden. El único que queda fuera es Santiago v1, que con 6 pasos no salió del atajo.</p>
     </div>
+    <div class="card lesson">
+      <h3>¿Por qué Florianópolis v5 supera a v4 con el mismo cómputo?</h3>
+      <p><b>Qué le pasaba a v4.</b> v4 (10.7M parámetros) no sobreajustaba: train y validación casi iguales, y la validación seguía bajando al final. Había leído muchísimo para su tamaño: ~830M tokens, unos <b>78 tokens por parámetro</b>. Es como un alumno chico que ya leyó la biblioteca entera varias veces: leer más le aporta poco, le falta cabeza.</p>
+      <p><b>La regla de Chinchilla.</b> Hoffmann et al. 2022 midieron que, para un presupuesto de cómputo fijo, lo óptimo es repartirlo en ~<b>20 tokens por parámetro</b>. Con el cómputo de v4 eso da ~21M parámetros leyendo ~420M tokens. v4 estaba desbalanceado: poco modelo, demasiada lectura.</p>
+      <p><b>Qué cambió en v5.</b> Casi el doble de parámetros (19.8M: 448 dims × 8 capas, v4 era 360 × 6) y menos epochs (4 en vez de 7, ~24 tokens por parámetro), así que el cómputo total quedó parecido. Para no gastar más, entrenó en bf16, y el learning rate se fijó con la fórmula de Kaplan et al. 2020 según el tamaño. Repetir los datos 4 veces casi no pierde frente a datos nuevos (Muennighoff et al. 2023).</p>
+      <p><b>Resultado.</b> Con un costo similar, v5 mejora en casi todo: 1.1829 bits/byte en WikiText-103 test (v4: 1.2005), BLiMP 69.0% (v4: 67.9%). LAMBADA queda igual (9.1% vs 9.2%): entender un pasaje largo para adivinar su última palabra necesita bastante más que esto. La lección: con cómputo fijo, no basta con entrenar más tiempo; hay que repartirlo bien entre tamaño y datos.</p>
+    </div>
   </section>
 
   <section id="lit">

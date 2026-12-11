@@ -119,7 +119,8 @@
         <li><b>4 pasos en vez de 6.</b> Una cadena más corta deforma menos y alcanzaba para esos datos.</li>
       </ol>
       <p>Con eso v2 aprende de forma estable incluso sin <i>warmup</i>, y v3 y v4 heredaron el diseño. Es lo que describen Xiong et al. 2020 ("On Layer Normalization in the Transformer Architecture") y lo que usan GPT-2 y Llama. Por eso Santiago v1 no se reentrena: es el intento que motivó el cambio.</p>
-      <p><b>¿Y el mini transformer 23?</b> Usa el mismo diseño frágil (post-norm, sin <i>warmup</i>), pero con solo 3 pasos. Casi siempre aprende, aunque a veces, según cómo arranque al azar, también cae en el atajo (val accuracy 0.111).</p>
+      <p><b>¿Y el mini transformer 23?</b> Usa el mismo diseño frágil (post-norm, learning rate 1e-3 sin <i>warmup</i>; aunque se llama "warmup", el <i>scheduler</i> quedó desactivado), pero con solo 3 pasos. Con 3 pasos a veces aprende, pero según cómo arranque al azar puede caer en el atajo, y el 23 cayó: da lo mismo qué frase le pases, siempre responde "the" (16%) y "and" (5%), con las mismas probabilidades. Por eso, igual que Santiago v1, <b>el 23 no se reentrena ni entra al benchmark</b>.</p>
+      <p><b>Desde 23_v2 sí funcionan.</b> 23_v2 tiene la misma arquitectura (solo cambia el vocabulario: Word2Vec v4, 9204 palabras), pero su entrenamiento no cayó en el atajo: sus predicciones dependen de la frase (tras "bank of england is located" dice "in" 41% y "on" 21%) y en el test oficial da perplexity 407 por palabra. 23_v3, Santiago v2 en adelante, Ezeiza y Florianópolis también aprenden, y todos están en la tabla de benchmarks.</p>
     </div>
   </section>
 

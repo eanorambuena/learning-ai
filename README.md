@@ -93,10 +93,10 @@ make run file=basics/01_perceptron_mse.py
 | 21_v3 | Self-Attention (trainable emb) | ~8M | — | 5 | 1 SA | v2 | — | 0.749 |
 | 22 | Mini Transformer (causal+last) | ~2.5M | 128 | 5 | 3 SA+FFN | v2 | — | 0.641 |
 | 22_v2 | Mini Transformer (trainable emb) | ~8M | 128 | 5 | 3 SA+FFN | v2 | — | **0.755** |
-| 23 | + warmup + label smoothing | ~8M | 128 | 5 | 3 SA+FFN | v3 | 50K | **?** |
+| 23 | + warmup + label smoothing | ~8M | 128 | 5 | 3 SA+FFN | v3 | 50K | 0.139 (stuck: siempre "the"/"and"; no se reentrena) |
 | 23_v2 | + Word2Vec v4 | ~8M | 128 | 5 | 3 SA+FFN | v4 | 50K | 0.171 |
 | 23_v3 | + Teacher Forcing + W32 | ~8M | 128 | 32 | 3 SA+FFN | v4 | 50K | **0.342** |
-| 24 | + 6L post-norm (stuck) | ~3.5M | 128 | 32 | 6 SA+FFN | v4 | 20M | 0.090 |
+| 24 | + 6L post-norm (stuck) | ~3.5M | 128 | 32 | 6 SA+FFN | v4 | 20M | 0.090 (no se reentrena) |
 | **24_v2** | **Santiago 5M (4L pre-norm)** | **2.8M** | **128** | **32** | **4 SA+FFN** | **v4** | **5M** | **0.372** |
 | **24_v3** | **Santiago 20M** | **2.8M** | **128** | **32** | **4 SA+FFN** | **v4** | **20M** | **~0.37** |
 | 24_v4 | Santiago 20M mixedFP16 | 2.8M | 128 | 32 | 4 SA+FFN | v4 | 20M | ppl 67.4 (fp16 → NaN; rehecho en float32) |
@@ -113,16 +113,17 @@ make run file=basics/01_perceptron_mse.py
 3. **RNN + Bahdanau Attention** — 0.575 con solo 128 params entrenables
 4. **Teacher forcing rompe el plateau** — 0.171 (23_v2, last-token) → 0.342 (23_v3, teacher forcing + W32)
 5. **Post-norm + 6 capas sin clipnorm diverge** — accuracy plana en 0.09 desde epoch 1. Warmup no ayuda.
-6. **Pre-norm + clipnorm destraba profundidad** — 24_v2 con 4 capas pre-norm + Adam(clipnorm=1.0) mejora estable sin warmup.
-7. **LR constante > warmup para modelos chicos** — warmup fue contraproducente con 128-dim y 6 capas. LR constante (0.001) funciona mejor.
-8. **v4 embeddings** — wikitext-103 con vocab 9K, dim 128, sin filtro `len>1`. Word2VecLoader soporta multi-versión.
-9. **Word2VecLoader multi-versión** — `Word2VecLoader(version='v4')` resuelve path relativo a `__file__`, no CWD.
-10. **Overlapping windows con stride=1 maximiza datos** — cada char aparece en W ventanas; el modelo aprende de todas las posiciones sin costo extra de memoria. **Pero** combinado con `train_test_split(shuffle=True)` filtra train→test: la ventana *t−1* (en train) contiene 63/64 targets de la ventana *t* (en test). Los test accuracy desde 23_v3 miden en buena parte memorización. 26_v2 separa train/val por bloques contiguos y reporta perplexity.
-11. **mixed_float16 en modelos <10M params causa NaN** — ReLU + -1e9 en float16 → inf + (-inf) = NaN. LossScaleOptimizer no puede rescatar forward pass corrupto. float32 es más simple y cabe en 6GB.
-12. **LossScaleOptimizer manual = kernel crash** — TF 2.20+ auto-wrap con mixed_float16. Hacerlo manual duplica el wrapper y silencia el crash.
-13. **Cache en disco (/tmp) con .cache() reduce I/O** — datasets de 50M chars con shuffle+batch se benefician de cachear el pipeline preprocesado. **Ojo:** `.shuffle().batch().cache()` congela el orden de la primera epoch; el cache va antes del shuffle.
-14. **Más datos > más parámetros (hasta saturación)** — Santiago 5M→20M chars subió accuracy de ~0.25 a ~0.37 con mismos 2.8M params. El límite de saturación está en ~10-15× los params en chars.
-15. **Depth Delusion: width > depth** — Para ~8M params, 6L×320d supera a 8L×256d. El gradiente se desvanece en capas profundas con poca dimensión.
+6. **Post-norm sin warmup puede caer en el atajo de la palabra más común** — 23 y 24 (Santiago v1) quedaron prediciendo siempre "the"/"and" sin importar el contexto; no se reentrenan ni entran al benchmark (29). 23_v2 tiene la misma arquitectura pero su corrida sí aprendió (predicciones dependen del contexto, ppl 407 en el test oficial): desde 23_v2 todos los modelos están en el benchmark.
+7. **Pre-norm + clipnorm destraba profundidad** — 24_v2 con 4 capas pre-norm + Adam(clipnorm=1.0) mejora estable sin warmup.
+8. **LR constante > warmup para modelos chicos** — warmup fue contraproducente con 128-dim y 6 capas. LR constante (0.001) funciona mejor.
+9. **v4 embeddings** — wikitext-103 con vocab 9K, dim 128, sin filtro `len>1`. Word2VecLoader soporta multi-versión.
+10. **Word2VecLoader multi-versión** — `Word2VecLoader(version='v4')` resuelve path relativo a `__file__`, no CWD.
+11. **Overlapping windows con stride=1 maximiza datos** — cada char aparece en W ventanas; el modelo aprende de todas las posiciones sin costo extra de memoria. **Pero** combinado con `train_test_split(shuffle=True)` filtra train→test: la ventana *t−1* (en train) contiene 63/64 targets de la ventana *t* (en test). Los test accuracy desde 23_v3 miden en buena parte memorización. 26_v2 separa train/val por bloques contiguos y reporta perplexity.
+12. **mixed_float16 en modelos <10M params causa NaN** — ReLU + -1e9 en float16 → inf + (-inf) = NaN. LossScaleOptimizer no puede rescatar forward pass corrupto. float32 es más simple y cabe en 6GB.
+13. **LossScaleOptimizer manual = kernel crash** — TF 2.20+ auto-wrap con mixed_float16. Hacerlo manual duplica el wrapper y silencia el crash.
+14. **Cache en disco (/tmp) con .cache() reduce I/O** — datasets de 50M chars con shuffle+batch se benefician de cachear el pipeline preprocesado. **Ojo:** `.shuffle().batch().cache()` congela el orden de la primera epoch; el cache va antes del shuffle.
+15. **Más datos > más parámetros (hasta saturación)** — Santiago 5M→20M chars subió accuracy de ~0.25 a ~0.37 con mismos 2.8M params. El límite de saturación está en ~10-15× los params en chars.
+16. **Depth Delusion: width > depth** — Para ~8M params, 6L×320d supera a 8L×256d. El gradiente se desvanece en capas profundas con poca dimensión.
 
 ## Proximidad a Transformer Base
 

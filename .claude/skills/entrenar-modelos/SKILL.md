@@ -1,0 +1,84 @@
+---
+name: entrenar-modelos
+description: Cómo entrenar, reanudar, benchmarkear y publicar los modelos de este repo (Florianópolis, Schipol, etc.) en el PC local con GPU en WSL2. Usar al lanzar o retomar un entrenamiento, al subir pesos, al correr el notebook 29 de benchmarks o al actualizar la web con resultados.
+---
+
+# Entrenar modelos en este repo
+
+Complementa `AGENTS.md`; manda AGENTS.md si algo choca, salvo donde se aclara abajo. **No editar AGENTS.md** (pedido del usuario).
+
+## 1. Entorno (lo que de verdad funciona)
+
+- **Python/TF:** el entorno es un **venv en `~/tfenv`** dentro de WSL: `source ~/tfenv/bin/activate`. AGENTS.md dice `~/miniconda/bin/activate tfenv`, pero esa ruta no existe en este PC.
+- **GPU:** NVIDIA RTX PRO 2000 Blackwell, 8 GB. AGENTS.md dice RTX 3060 6 GB y no se corrige. TF solo la usa en WSL. Siempre `export TF_GPU_ALLOCATOR=cuda_malloc_async`: con el asignador por defecto TF ve ~3.5 GB, con el async ~5.2 GB.
+- **Llamar a WSL desde Git Bash:** anteponer `MSYS_NO_PATHCONV=1` si se pasan rutas `/mnt/...`. Si no, Git Bash las reescribe. Filtrar la salida con `| tr -d '\0'`.
+- **WSL se apaga solo si no hay nada vivo**, y al reiniciar **borra `/tmp`**, con los datasets descargados y los logs. Un proceso lanzado con `nohup setsid` sigue vivo mientras corre. Para vigilar, un `tail -F` sobre el log vía `wsl.exe` también mantiene WSL despierto.
+- **RAM de WSL: ~15.7 GB.** Python mata el proceso por OOM sin aviso si se pasa (p. ej. listas de Python gigantes: usar numpy).
+- **Error `Wsl/Service/E_UNEXPECTED`:** el usuario corre `wsl --shutdown`. El agente no debe hacerlo.
+
+## 2. Lanzar un entrenamiento
+
+Script de lanzamiento: `scripts/run_notebook.sh`. Uso:
+
+```bash
+MSYS_NO_PATHCONV=1 wsl.exe bash -c "nohup setsid bash /mnt/c/Users/eanorambuena/Documents/repos/learning-ai/.claude/skills/entrenar-modelos/scripts/run_notebook.sh 30_schipol38Mparams_wiki_fineweb.ipynb 30_schipol.log >/dev/null 2>&1 &"
+```
+
+- Corre papermill en `notebooks/nlp/` con el notebook como entrada y salida. Escribe en `notebooks/nlp/<log>` y agrega al final `=== END <notebook> rc=<código> <hora>`.
+- Se le pueden pasar más argumentos, que van directo a papermill: `-p NOMBRE valor`.
+- **Antes de una corrida larga, hacer una prueba corta** con salida a `/tmp/x.ipynb`. Bajar `MAX_CHARS`, `FINEWEB_CHARS`, `TOKENIZER_CHARS`, `EPOCHS=1` y `WARMUP_STEPS=10`, y usar otro `CKPT_NAME`. Con pocos steps, `WARMUP_STEPS` grande hace fallar el `CosineDecay` (`decay_steps` negativo).
+- **Vigilar:** Monitor con `tail -F` del log y `grep` de progreso **y de errores** (`Traceback|Error|Killed|=== END`). No filtrar líneas de descarga que se repiten.
+- **Confirmar con el usuario antes de lanzar algo nuevo**, salvo que lo haya pedido explícitamente.
+
+## 3. Reanudar
+
+| Situación | Qué hacer |
+|---|---|
+| Corte en el mismo PC (hay `checkpoints/<modelo>/backup/`) | Volver a correr el mismo comando, sin parámetros. `BackupAndRestore` retoma con el estado del optimizador. |
+| Otro PC o sin backup, **Schipol en adelante** | `git pull` y el mismo comando, sin parámetros. El notebook ve `checkpoints/<modelo>/resume/progress.json`, une los shards `*_last_noopt.partN.h5`, reusa `tokenizer.json`, pone el LR coseno en el step correcto y sigue desde el tramo siguiente. |
+| Florianópolis v3/v5, a mano | `-p RESUME_WEIGHTS checkpoints/<m>/<m>_best.weights.h5 -p INITIAL_EPOCH <n>` |
+
+**Diseño de Schipol** (notebook 30):
+- Cada epoch se parte en `SUBEPOCHS=4` tramos de ~40 min. Cada tramo valida, guarda el best y escribe el punto de reanudación portable.
+- `INITIAL_EPOCH` cuenta **tramos**, no epochs.
+- Los pesos de 38M params (~150 MB) pasan el límite de 100 MB de GitHub, así que se guardan **en shards de <90 MB** (`save_sharded_noopt` / `merge_shards` del notebook), en float32 exacto y sin optimizador.
+- Al retomar desde git, AdamW reinicia sus momentos, que se recuperan en pocos cientos de steps.
+- No cambiar `SUBEPOCHS` ni `BATCH_SIZE` a mitad de un entrenamiento: el notebook falla a propósito si cambian.
+- Si cambia la arquitectura, borrar `checkpoints/<modelo>/`, incluidos `resume/` y `tokenizer.json`.
+
+**Commitear los puntos de reanudación durante el entrenamiento:** usar `scripts/commit_resume_loop.sh <ckpt_name> <log>` en segundo plano. Commitea y sube `resume/` + `tokenizer.json` cada vez que cambia `progress.json`, y termina al ver `=== END` en el log.
+
+## 4. Git
+
+- **Autor y committer:** `git -c user.name="Emmanuel Norambuena" -c user.email="eanorambuena@uc.cl" commit ...`
+- **Pull antes de commitear:** `scripts/fetch.sh`, seguido de `git rebase -q --autostash origin/main`.
+- **Push:** el SSH de Windows falla. Se sube por HTTPS desde WSL con `gh`: `wsl.exe bash -s < .claude/skills/entrenar-modelos/scripts/push.sh`. Imprime cuántos commits quedan sin subir: `0` = ok. Si no es 0, rebase sobre `origin/main` y reintentar.
+- **Qué se sube:**
+  - el notebook con sus salidas;
+  - los pesos **sin optimizador**: `*_noopt.weights.h5`, o shards `*_noopt.partN.h5`;
+  - `tokenizer.json`;
+  - `resume/`.
+- **Qué nunca se sube:** `*.weights.h5` con optimizador, `backup/`, `*.log`, `*.pid` ni scripts temporales.
+- **Mensaje al terminar:** `feat: <Modelo> run finished (val X.XXXX bits/byte; <anterior>: Y.YYYY)`.
+- **Quitar el optimizador** de un `.weights.h5` viejo: `scripts/strip_opt.py src dst`.
+
+## 5. Después de entrenar: benchmark y web
+
+1. **Agregar el modelo a `MODELS`** en `notebooks/nlp/29_benchmarks.ipynb`. Para los BPE: `bpe_model(id, título, carpeta, stem, chars, embed_dim, ff, full_emb=True, version=, num_layers=)`.
+   - Si los pesos están en shards, unirlos antes. Ojo: `bpe_model` asume 8 heads; Schipol usa 10, así que hay que agregar ese parámetro.
+2. **Correr el benchmark en GPU** con `run_notebook.sh 29_benchmarks.ipynb 29.log`, que tarda ~10 min.
+   - Actualiza `web/site/benchmarks.json`.
+   - Métricas: WikiText-103 test en bits/byte, BLiMP y LAMBADA.
+3. **Actualizar la web** (`web/site/app.js`: listas `FUTURE` y `PENDING`; `index.html`: sección Lecciones).
+   - En la web, todo ranking es "mayor es mejor".
+   - Correr `node --check web/site/app.js`.
+4. **Actualizar el roadmap** del `README.md`: tablas de las fases 2 y 3.
+5. **Commit y push.**
+
+## 6. Trucos ya aprendidos
+
+- Los modelos Keras 3 subclasificados deben llamarse una vez (`model(np.zeros((1, W), np.int32))`) **antes** de `load_weights`. Si no, los pesos quedan aleatorios sin error.
+- `model.evaluate(..., return_dict=True)` para no depender del orden de las métricas.
+- **No juntar textos multilingües en un solo `str` de Python:** un carácter no-latino lo pasa a 4 bytes por char. Guardar listas de documentos y tokenizar con `encode_batch`.
+- bf16 (`mixed_bfloat16`) funciona; fp16 daba NaN en Santiago v4.
+- Si la GPU se calienta (>86 °C), se frena: ver AGENTS.md.

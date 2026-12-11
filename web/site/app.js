@@ -279,7 +279,8 @@ function barPanel(box, models, { title, note, key, fmt, zoom, minBetter }) {
 
 // próximos modelos del roadmap (README, fases 2–3): params calculados con sus dims
 const FUTURE = [
-  { title: 'Schipol', params: 38e6, spec: '640 dims × 8 capas · ~760M tokens (Wikipedia + FineWeb-Edu)', status: 'planeado' },
+  { title: 'Schipol', params: 38e6, spec: '640 dims × 8 capas · ~770M tokens (WikiText-103 + FineWeb-Edu, solo inglés)', status: 'entrenando' },
+  { title: 'Schipol v2', params: 38e6, spec: 'igual que Schipol con arquitectura moderna (RoPE, SwiGLU, RMSNorm)', status: 'planeado' },
   { title: 'Eindhoven (Transformer Base)', params: 63e6, spec: '768 dims × 8 capas · ~1.3B tokens', status: 'planeado' },
 ];
 

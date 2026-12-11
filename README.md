@@ -129,7 +129,8 @@ make run file=basics/01_perceptron_mse.py
 
 - Santiago (2.8M) está **23×** más lejos de Transformer Base (65M) que de una RNN simple
 - Ezeiza (9.1M) es **7×** más cerca de Transformer Base que Santiago
-- Próximo salto Schipol (18M) pondrá el modelo a **28%** del camino a Transformer Base
+- Florianópolis v5 (19.8M) está al **30%** del camino a Transformer Base
+- Schipol (38M, en entrenamiento) lo pone al **~60%**
 
 ## Memory bottleneck
 
@@ -185,16 +186,19 @@ Primer salto a subpalabras: ya no hay `<unk>` y la métrica pasa a bits por byte
 | v2 | 27_v2_florianopolis9Mparams_200Mchars | ~13.2M | 448 | 6 | 1344 | 8 | 64 | 200M × 15 epochs | 1.254 bits/byte (test) |
 | v3 | 27_v3_florianopolis9Mparams_400Mchars | ~8.9M | 360 | 6 | 1080 | 8 | 64 | 400M | 1.306 bits/byte (test) · ~35 min/epoch |
 | v4 | 27_v4_florianopolis11Mparams_518Mchars | ~10.7M | 360 | 6 | 1080 | 8 | 64 | 518M × 7 epochs | **1.201 bits/byte** (test) · sin softmax bottleneck, AdamW, sin dropout |
-| **v5** | 27_v5_florianopolis20Mparams_518Mchars | **~19.8M** | **448** | **8** | **1344** | **8** | 64 | 518M × 4 epochs | Chinchilla (~24 tokens/param), bf16 · en cola |
+| **v5** | 27_v5_florianopolis20Mparams_518Mchars | **~19.8M** | **448** | **8** | **1344** | **8** | 64 | 518M × 4 epochs | **1.183 bits/byte** (test) · BLiMP 69.0% · LAMBADA 9.1% · Chinchilla (~24 tokens/param), bf16 |
 
-### Fase 3: SLMs (próximos)
+### Fase 3: SLMs (en curso)
 
-Mismo esqueleto que Florianópolis v5 (BPE 8192, contexto 256, pre-norm, tabla de embedding a dim completa, weight tying, AdamW, coseno, bf16), escalando hacia el Transformer Base. Tokens según Chinchilla (~20 por parámetro); WikiText-103 da ~120M tokens por epoch.
+Mismo esqueleto que Florianópolis v5 (BPE 8192, contexto 256, pre-norm, tabla de embedding a dim completa, weight tying, AdamW, coseno, bf16), escalando hacia el Transformer Base. Solo inglés. Tokens según Chinchilla (~20 por parámetro); WikiText-103 da ~120M tokens por epoch, así que desde Schipol se suma **FineWeb-Edu** al train (mezclado al azar a nivel de ventana). La validación sigue siendo el último 10% de WikiText-103: el bits/byte se compara directo con Florianópolis.
 
-| Modelo | Params | Dim | Layers | FF | Heads | Window | Batch | Tokens (Chinchilla) | Epochs de WikiText-103 | VRAM aprox. (bf16) |
-|--------|--------|-----|--------|-----|-------|--------|-------|---------------------|------------------------|--------------------|
-| **Schipol** | **~38M** | **640** | **8** | **1920** | **10** | 256 | 32 | ~760M | ~6 (pasado el límite de ~4 de Muennighoff: conviene sumar datos) | ~4 GB |
-| **Eindhoven** = Transformer Base | **~63M** (≈ 65M del paper) | **768** | **8** | **3072** | **12** | 256 | 16 | ~1.3B | ~11 (necesita otro corpus además de WikiText-103) | ~7 GB |
+| Modelo | Notebook | Params | Dim | Layers | FF | Heads | Window | Batch | Datos de train | Tokens (Chinchilla) | Estado |
+|--------|----------|--------|-----|--------|-----|-------|--------|-------|----------------|---------------------|--------|
+| **Schipol** | 30_schipol38Mparams_wiki_fineweb | **~38M** | **640** | **8** | **1920** | **10** | 256 | 32 | WikiText-103 (90%) + ~1.2B chars de FineWeb-Edu ≈ 385M tokens/epoch × 2 | ~770M (~20/param) | en entrenamiento |
+| **Schipol v2** | — | ~38M | 640 | 8 | 1920 | 10 | 256 | 32 | igual que Schipol | ~770M | planeado: arquitectura moderna (RoPE, SwiGLU, RMSNorm) a igual tamaño |
+| **Eindhoven** = Transformer Base | — | **~63M** (≈ 65M del paper) | **768** | **8** | **3072** | **12** | 256 | 16 | WikiText-103 + más FineWeb-Edu | ~1.3B | planeado |
+
+Pendiente para el benchmark (notebook 29): sumar modelos reales de referencia (Pythia-31M/70M, GPT-2 small) con las mismas pruebas. Un modelo bilingüe (español) iría aparte, con vocab ~16k y un benchmark en español.
 
 ### Depth Delusion (arXiv 2601.20994, Ene 2026)
 

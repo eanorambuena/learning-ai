@@ -7,6 +7,18 @@ description: Cómo entrenar, reanudar, benchmarkear y publicar los modelos de es
 
 Complementa `AGENTS.md`; manda AGENTS.md si algo choca, salvo donde se aclara abajo. **No editar AGENTS.md** (pedido del usuario).
 
+## 0. Comandos rápidos (desde Git Bash, en la raíz del repo)
+
+| Para | Comando |
+|---|---|
+| Ver estado: procesos, GPU (uso, temperatura, throttling), RAM y log | `bash .claude/skills/entrenar-modelos/scripts/status.sh 30_schipol.log` |
+| ¿Está libre la GPU? (exit 0 = libre) | `bash .claude/skills/entrenar-modelos/scripts/gpu_free.sh` |
+| **Lanzar o reanudar** (verifica la GPU, hace pull, dice desde dónde retoma, lanza en segundo plano y arranca el loop que commitea `resume/`) | `bash .claude/skills/entrenar-modelos/scripts/resume.sh 30_schipol38Mparams_wiki_fineweb.ipynb 30_schipol.log schipol` |
+| Unir shards de pesos (benchmark, inferencia) | `python .claude/skills/entrenar-modelos/scripts/merge_shards.py <carpeta> <prefijo> <salida.weights.h5>` |
+| Pull / push | `scripts/fetch.sh` + `git rebase -q --autostash origin/main` / `wsl.exe bash -s < .../scripts/push.sh` |
+
+El allocator de GPU (`TF_GPU_ALLOCATOR=cuda_malloc_async`) y el venv ya los pone `run_notebook.sh`. `resume.sh` y `run_notebook.sh` usan la ruta fija `C:\Users\eanorambuena\Documents\repos\learning-ai`; en otro PC hay que cambiarla en ambos.
+
 ## 1. Entorno (lo que de verdad funciona)
 
 - **Python/TF:** el entorno es un **venv en `~/tfenv`** dentro de WSL: `source ~/tfenv/bin/activate`. AGENTS.md dice `~/miniconda/bin/activate tfenv`, pero esa ruta no existe en este PC.
@@ -81,4 +93,19 @@ MSYS_NO_PATHCONV=1 wsl.exe bash -c "nohup setsid bash /mnt/c/Users/eanorambuena/
 - `model.evaluate(..., return_dict=True)` para no depender del orden de las métricas.
 - **No juntar textos multilingües en un solo `str` de Python:** un carácter no-latino lo pasa a 4 bytes por char. Guardar listas de documentos y tokenizar con `encode_batch`.
 - bf16 (`mixed_bfloat16`) funciona; fp16 daba NaN en Santiago v4.
-- Si la GPU se calienta (>86 °C), se frena: ver AGENTS.md.
+- Si la GPU se calienta (>86 °C), se frena: ver AGENTS.md. `status.sh` muestra la temperatura y `clocks_throttle_reasons`: `0x20`/`0x40` = térmico; `0x4` = ahorro de energía en reposo, que es normal.
+
+## 7. Detalles sutiles (fáciles de pasar por alto)
+
+- **`wsl.exe bash -c "... 'a|b' ..."` rompe los `|` aunque estén entre comillas.** Mandar el script por stdin: `wsl.exe bash -s <<'EOS' ... EOS`. Así lo hacen `gpu_free.sh` y `push.sh`.
+- **No fiarse de `memory.used`** de `nvidia-smi` en WSL: puede decir 0 MiB en pleno entrenamiento. Usar la utilización y los procesos (`gpu_free.sh`).
+- **Una prueba corta que "termina" en segundos con `rc=127`** = no encontró `papermill`: el venv no se activó.
+- **Al reiniciar WSL se borra `/tmp`**: se vuelven a descargar WikiText (~300 MB) y FineWeb-Edu (2 GB). Eso no es un error, solo tarda.
+- **`BackupAndRestore` gana sobre `resume/`.** Si quedó un `backup/` viejo de otra configuración, borrarlo antes de retomar desde git.
+- **`progress.json` se escribe al final y de forma atómica**: si existe, los shards de ese tramo están completos. No copiar shards sueltos sin su `progress.json`.
+- **El step del LR al retomar** es `chunks_done × STEPS_PER_CHUNK`, y depende del tamaño del dataset: no cambiar `MAX_CHARS`, `FINEWEB_CHARS` ni `BATCH_SIZE` a mitad de un entrenamiento. El tokenizador sí se reusa solo.
+- **`EarlyStopping` reinicia su paciencia al retomar**, y el "best" se protege con `initial_value_threshold` desde `progress.json`.
+- **GitHub avisa sobre archivos >50 MB y rechaza >100 MB.** Los shards son de <90 MB; cada punto de control de Schipol suma ~150 MB al historial del repo, así que se commitea cada ~40 min y no más seguido.
+- **Los finales de línea de los `.sh` tienen que ser LF** (`.gitattributes`). Con CRLF, bash en WSL falla con `$'\r': command not found`.
+- **Mientras se entrena no correr el benchmark (29) ni otra cosa con TF**: compiten por los ~5 GB de VRAM y alguno cae con `ResourceExhaustedError`.
+- **Batería:** con la GPU entrenando, se descarga ~2.5 %/min. Al nivel crítico Windows hiberna, y al despertar el entrenamiento suele seguir (AGENTS.md).

@@ -82,6 +82,14 @@ powercfg /change standby-timeout-ac 0; powercfg /change standby-timeout-dc 0
 powercfg /change hibernate-timeout-ac 0; powercfg /change hibernate-timeout-dc 0
 ```
 
+Con batería y la GPU entrenando se descarga ~2.5 %/min (Turbo + GPU a ~40 W). Al nivel crítico Windows **hiberna** (guarda la RAM a disco, también WSL), así que al enchufar y despertar el entrenamiento puede seguir desde donde quedó. El nivel crítico venía en 2 %, muy justo para alcanzar a escribir la hibernación con esa descarga: se subió a 7 % (no requiere administrador):
+
+```powershell
+powercfg /setdcvalueindex SCHEME_CURRENT SUB_BATTERY BATLEVELCRIT 7; powercfg /setactive SCHEME_CURRENT
+```
+
+Bajar el brillo sin administrador: `(Get-WmiObject -Namespace root/WMI -Class WmiMonitorBrightnessMethods).WmiSetBrightness(1,0)`.
+
 ### Temperatura y ventiladores
 
 - Con calor la GPU se frena por temperatura (`nvidia-smi -q -d PERFORMANCE`: *HW Thermal Slowdown*, código `0x20`; ~86–89 °C, reloj cae a ~300–900 MHz). Ayuda: base con ventilador, tapa abierta, parte trasera elevada, ventanas abiertas; entrenar de noche.

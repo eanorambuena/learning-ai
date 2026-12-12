@@ -90,11 +90,17 @@ powercfg /setdcvalueindex SCHEME_CURRENT SUB_BATTERY BATLEVELCRIT 7; powercfg /s
 
 Bajar el brillo sin administrador: `(Get-WmiObject -Namespace root/WMI -Class WmiMonitorBrightnessMethods).WmiSetBrightness(1,0)`.
 
-### GPU pegada a 40 W después de usar batería
+### GPU pegada a 40 W con la pantalla apagada / bloqueada
 
-Tras desenchufar (o hibernar con batería) y volver a enchufar, la GPU puede quedar limitada a **40 W de 80 W** aunque esté enchufada con el cargador de barril y en Turbo: `nvidia-smi --query-gpu=enforced.power.limit,power.draw,clocks.sm --format=csv` muestra `40.00 W` y el reloj en ~450 MHz (de 2100), con *SW Power Cap* activo. El entrenamiento va a la mitad de velocidad o menos.
+Con la pantalla apagada por inactividad (y la sesión bloqueada), la GPU queda limitada a **40 W de 80 W** aunque esté enchufada con el cargador de barril y en Turbo: `nvidia-smi --query-gpu=enforced.power.limit,power.draw,clocks.sm --format=csv` muestra `40.00 W` y el reloj en ~450 MHz (de 2100), con *SW Power Cap* activo. El entrenamiento va a menos de la mitad de velocidad (Schipol: 0.43 s/step en vez de 0.19).
 
-- **Solución**: desenchufar y volver a enchufar el cargador. Al instante sube a ~69 W y ~1760 MHz.
+- Al desbloquear y prender la pantalla sube al instante a ~69 W y ~1760 MHz.
+- **Solución**: que la pantalla nunca se apague por inactividad (no requiere administrador):
+
+  ```powershell
+  powercfg /change monitor-timeout-ac 0; powercfg /change monitor-timeout-dc 0
+  ```
+
 - No sirven: cambiar de plan de energía y volver a Turbo, ni `nvidia-smi -pl 80` (*not supported in current scope*).
 
 ### Temperatura y ventiladores

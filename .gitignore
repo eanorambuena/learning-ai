@@ -4,3 +4,4 @@ __pycache__/
 .env
 # modelos TF.js generados (los construye GitHub Actions)
 web/site/models/
+notebooks/nlp/checkpoints/*/tokens_cache*.npz

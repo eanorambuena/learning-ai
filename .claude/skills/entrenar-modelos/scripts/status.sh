@@ -1,8 +1,9 @@
 #!/bin/bash
-# Uso (Git Bash): bash .claude/skills/entrenar-modelos/scripts/status.sh [log en notebooks/nlp]
+# Uso (Git Bash o WSL): bash .claude/skills/entrenar-modelos/scripts/status.sh [log en notebooks/nlp]
 # Estado de un vistazo: procesos de entrenamiento, GPU (uso/VRAM/temperatura/throttling), RAM de WSL y últimas líneas del log.
+source "$(dirname "$0")/config.sh"
 LOG=${1:-}
-MSYS_NO_PATHCONV=1 wsl.exe bash -s <<EOS | tr -d '\0'
+in_wsl <<EOS
 echo '--- procesos (papermill/ipykernel) ---'
 pgrep -af 'papermill|ipykernel' | grep -v pgrep | cut -c1-120 || echo 'ninguno'
 echo '--- GPU ---'
@@ -12,6 +13,6 @@ echo '--- RAM WSL ---'
 free -g | head -2
 if [ -n "$LOG" ]; then
   echo "--- $LOG ---"
-  sed 's/\x1b\[[0-9;]*m//g' /mnt/c/Users/eanorambuena/Documents/repos/learning-ai/notebooks/nlp/$LOG | tr '\r' '\n' | grep -av '^\s*$' | tail -4 | cut -c1-200
+  sed 's/\x1b\[[0-9;]*m//g' "$WSL_REPO/notebooks/nlp/$LOG" | tr '\r' '\n' | grep -av '^\s*$' | tail -4 | cut -c1-200
 fi
 EOS

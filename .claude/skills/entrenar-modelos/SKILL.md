@@ -15,13 +15,13 @@ Complementa `AGENTS.md`; manda AGENTS.md si algo choca, salvo donde se aclara ab
 | ¿Está libre la GPU? (exit 0 = libre) | `bash .claude/skills/entrenar-modelos/scripts/gpu_free.sh` |
 | **Lanzar o reanudar** (verifica la GPU, hace pull, dice desde dónde retoma, lanza en segundo plano y arranca el loop que commitea `resume/`) | `bash .claude/skills/entrenar-modelos/scripts/resume.sh 30_schipol38Mparams_wiki_fineweb.ipynb 30_schipol.log schipol` |
 | Unir shards de pesos (benchmark, inferencia) | `python .claude/skills/entrenar-modelos/scripts/merge_shards.py <carpeta> <prefijo> <salida.weights.h5>` |
-| Pull / push | `scripts/fetch.sh` + `git rebase -q --autostash origin/main` / `wsl.exe bash -s < .../scripts/push.sh` |
+| Pull / push | `scripts/fetch.sh` + `git rebase -q --autostash origin/main` / `scripts/push.sh` |
 
-El allocator de GPU (`TF_GPU_ALLOCATOR=cuda_malloc_async`) y el venv ya los pone `run_notebook.sh`. `resume.sh` y `run_notebook.sh` usan la ruta fija `C:\Users\eanorambuena\Documents\repos\learning-ai`; en otro PC hay que cambiarla en ambos.
+El allocator de GPU (`TF_GPU_ALLOCATOR=cuda_malloc_async`) y el entorno `tfenv` ya los pone `run_notebook.sh`. **Ninguna ruta está fija**: `scripts/config.sh` deduce la raíz del repo de la ubicación de los scripts (sirve desde Git Bash con el repo en `C:\...`, desde Windows con el repo en `\\wsl.localhost\...` o desde WSL), la URL de `origin` y el entorno `tfenv` (venv `~/tfenv` o conda `~/miniconda`). Si en un PC algo no se detecta bien, sobrescribirlo en `.claude/skills/entrenar-modelos/.env` (ignorado por git): `WSL_DISTRO`, `WSL_REPO`, `REMOTE_URL`, `TFENV_ACTIVATE`.
 
 ## 1. Entorno (lo que de verdad funciona)
 
-- **Python/TF:** el entorno es un **venv en `~/tfenv`** dentro de WSL: `source ~/tfenv/bin/activate`. AGENTS.md dice `~/miniconda/bin/activate tfenv`, pero esa ruta no existe en este PC.
+- **Python/TF:** el entorno se llama `tfenv` en todos los PCs, pero varía cómo está instalado: venv en `~/tfenv` (PC con RTX PRO 2000) o conda en `~/miniconda/envs/tfenv` (ASUS G14 con RTX 3060). `config.sh` elige el que exista.
 - **GPU:** NVIDIA RTX PRO 2000 Blackwell, 8 GB. AGENTS.md dice RTX 3060 6 GB y no se corrige. TF solo la usa en WSL. Siempre `export TF_GPU_ALLOCATOR=cuda_malloc_async`: con el asignador por defecto TF ve ~3.5 GB, con el async ~5.2 GB.
 - **Llamar a WSL desde Git Bash:** anteponer `MSYS_NO_PATHCONV=1` si se pasan rutas `/mnt/...`. Si no, Git Bash las reescribe. Filtrar la salida con `| tr -d '\0'`.
 - **WSL se apaga solo si no hay nada vivo**, y al reiniciar **borra `/tmp`**, con los datasets descargados y los logs. Un proceso lanzado con `nohup setsid` sigue vivo mientras corre. Para vigilar, un `tail -F` sobre el log vía `wsl.exe` también mantiene WSL despierto.
@@ -33,7 +33,8 @@ El allocator de GPU (`TF_GPU_ALLOCATOR=cuda_malloc_async`) y el venv ya los pone
 Script de lanzamiento: `scripts/run_notebook.sh`. Uso:
 
 ```bash
-MSYS_NO_PATHCONV=1 wsl.exe bash -c "nohup setsid bash /mnt/c/Users/eanorambuena/Documents/repos/learning-ai/.claude/skills/entrenar-modelos/scripts/run_notebook.sh 30_schipol38Mparams_wiki_fineweb.ipynb 30_schipol.log >/dev/null 2>&1 &"
+# mejor: scripts/resume.sh (lo lanza igual, despegado). A mano, desde WSL en la raíz del repo:
+nohup setsid bash .claude/skills/entrenar-modelos/scripts/run_notebook.sh 30_schipol38Mparams_wiki_fineweb.ipynb 30_schipol.log >/dev/null 2>&1 &
 ```
 
 - Corre papermill en `notebooks/nlp/` con el notebook como entrada y salida. Escribe en `notebooks/nlp/<log>` y agrega al final `=== END <notebook> rc=<código> <hora>`.
@@ -62,9 +63,9 @@ MSYS_NO_PATHCONV=1 wsl.exe bash -c "nohup setsid bash /mnt/c/Users/eanorambuena/
 
 ## 4. Git
 
-- **Autor y committer:** `git -c user.name="Emmanuel Norambuena" -c user.email="eanorambuena@uc.cl" commit ...`
+- **Autor y committer:** la identidad del usuario, configurada en el repo (ver AGENTS.md). Los scripts no la fijan.
 - **Pull antes de commitear:** `scripts/fetch.sh`, seguido de `git rebase -q --autostash origin/main`.
-- **Push:** el SSH de Windows falla. Se sube por HTTPS desde WSL con `gh`: `wsl.exe bash -s < .claude/skills/entrenar-modelos/scripts/push.sh`. Imprime cuántos commits quedan sin subir: `0` = ok. Si no es 0, rebase sobre `origin/main` y reintentar.
+- **Push:** el SSH de Windows falla. Si `gh` está autenticado en WSL, `push.sh`/`fetch.sh` usan HTTPS con `gh`; si no, la URL de `origin` tal cual: `bash .claude/skills/entrenar-modelos/scripts/push.sh`. Imprime cuántos commits quedan sin subir: `0` = ok. Si no es 0, rebase sobre `origin/main` y reintentar.
 - **Qué se sube:**
   - el notebook con sus salidas;
   - los pesos **sin optimizador**: `*_noopt.weights.h5`, o shards `*_noopt.partN.h5`;

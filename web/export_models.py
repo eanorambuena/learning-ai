@@ -185,7 +185,8 @@ def specs():
     for d, title, kw in [('florianopolis', 'Florianópolis v1', {}),
                          ('florianopolis_v2', 'Florianópolis v2', dict(embed_dim=448, ff=1344)),
                          ('florianopolis_v3', 'Florianópolis v3', dict(embed_dim=360, ff=1080)),
-                         ('florianopolis_v4', 'Florianópolis v4', dict(embed_dim=360, ff=1080, full_emb=True))]:
+                         ('florianopolis_v4', 'Florianópolis v4', dict(embed_dim=360, ff=1080, full_emb=True)),
+                         ('florianopolis_v5', 'Florianópolis v5', dict(embed_dim=448, ff=1344, n_layers=8, full_emb=True))]:
         w = pick(CKPT / d, f'{d}_best')
         tok = CKPT / d / 'tokenizer.json'
         if w and tok.exists():

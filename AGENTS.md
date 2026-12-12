@@ -90,6 +90,13 @@ powercfg /setdcvalueindex SCHEME_CURRENT SUB_BATTERY BATLEVELCRIT 7; powercfg /s
 
 Bajar el brillo sin administrador: `(Get-WmiObject -Namespace root/WMI -Class WmiMonitorBrightnessMethods).WmiSetBrightness(1,0)`.
 
+### GPU pegada a 40 W después de usar batería
+
+Tras desenchufar (o hibernar con batería) y volver a enchufar, la GPU puede quedar limitada a **40 W de 80 W** aunque esté enchufada con el cargador de barril y en Turbo: `nvidia-smi --query-gpu=enforced.power.limit,power.draw,clocks.sm --format=csv` muestra `40.00 W` y el reloj en ~450 MHz (de 2100), con *SW Power Cap* activo. El entrenamiento va a la mitad de velocidad o menos.
+
+- **Solución**: desenchufar y volver a enchufar el cargador. Al instante sube a ~69 W y ~1760 MHz.
+- No sirven: cambiar de plan de energía y volver a Turbo, ni `nvidia-smi -pl 80` (*not supported in current scope*).
+
 ### Temperatura y ventiladores
 
 - Con calor la GPU se frena por temperatura (`nvidia-smi -q -d PERFORMANCE`: *HW Thermal Slowdown*, código `0x20`; ~86–89 °C, reloj cae a ~300–900 MHz). Ayuda: base con ventilador, tapa abierta, parte trasera elevada, ventanas abiertas; entrenar de noche.

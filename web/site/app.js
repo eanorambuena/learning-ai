@@ -357,6 +357,8 @@ function benchCharts(data) {
   const pct = v => (100 * v).toFixed(1) + '%';
   barPanel(panels, data.models, { title: 'BLiMP en vocab', note: 'gramática; mayor es mejor (eje desde el azar, 50%)', key: 'blimp_covered', fmt: pct, zoom: 0.5 });
   barPanel(panels, data.models, { title: 'LAMBADA', note: 'última palabra exacta; mayor es mejor', key: 'lambada_acc', fmt: pct });
+  if (data.models.some(m => m.fineweb_bytes_per_bit != null))
+    barPanel(panels, data.models, { title: 'FineWeb-Edu held-out', note: 'bytes por bit en texto web educativo que ningún modelo vio (solo BPE); mayor es mejor (eje desde 0.6)', key: 'fineweb_bytes_per_bit', fmt: v => v.toFixed(3), zoom: 0.6 });
   barPanel(panels, data.models, { title: 'WikiText-103 test', note: 'bytes por bit = 1 / bits por byte (solo BPE): cuánto texto cabe en cada bit de predicción; mayor es mejor (eje desde 0.6)', key: 'test_bytes_per_bit', fmt: v => v.toFixed(3), zoom: 0.6 });
 }
 
@@ -368,19 +370,23 @@ async function benchmarks() {
   let data;
   try { data = await (await fetch('benchmarks.json', { cache: 'no-cache' })).json(); } catch { return; }
   // todo ranking en "mayor es mejor": bytes por bit = 1 / bits por byte
-  for (const m of data.models) m.test_bytes_per_bit = m.test_bpb == null ? null : 1 / m.test_bpb;
+  for (const m of data.models) {
+    m.test_bytes_per_bit = m.test_bpb == null ? null : 1 / m.test_bpb;
+    m.fineweb_bytes_per_bit = m.fineweb_bpb == null ? null : 1 / m.fineweb_bpb;
+  }
   const pct = v => v == null ? null : (100 * v).toFixed(1) + '%';
   const cols = [
     ['Modelo', m => m.title],
     ['Params', m => (m.params / 1e6).toFixed(1) + 'M'],
     ['Train', m => m.train_chars == null ? 'gaianet/london' : Math.round(m.train_chars / 1e6) + 'M chars'],
     ['Test bytes/bit', m => m.test_bytes_per_bit?.toFixed(3), 'max'],
+    ['FineWeb bytes/bit', m => m.fineweb_bytes_per_bit?.toFixed(3), 'max'],
     ['Test ppl/palabra', m => m.test_word_ppl == null ? null : `${m.test_word_ppl.toFixed(1)} (${pct(m.test_coverage)} cob.)`],
     ['BLiMP en vocab', m => pct(m.blimp_covered), 'max'],
     ['BLiMP todo', m => pct(m.blimp), 'max'],
     ['LAMBADA', m => pct(m.lambada_acc), 'max'],
   ];
-  const raw = { 'Test bytes/bit': 'test_bytes_per_bit', 'BLiMP en vocab': 'blimp_covered', 'BLiMP todo': 'blimp', 'LAMBADA': 'lambada_acc' };
+  const raw = { 'Test bytes/bit': 'test_bytes_per_bit', 'FineWeb bytes/bit': 'fineweb_bytes_per_bit', 'BLiMP en vocab': 'blimp_covered', 'BLiMP todo': 'blimp', 'LAMBADA': 'lambada_acc' };
   const best = {};
   for (const [name, , dir] of cols) {
     if (!dir) continue;
@@ -399,6 +405,7 @@ async function benchmarks() {
   const d = data.datasets;
   $('#bench-meta').textContent = `WikiText-103 test: ${d.test.articles} artículos, ${(d.test.chars / 1e6).toFixed(2)}M chars · ` +
     `BLiMP: ${d.blimp.pairs.toLocaleString()} pares (${d.blimp.covered.toLocaleString()} en vocab) · ` +
+    (d.fineweb ? `FineWeb-Edu held-out: ${(d.fineweb.chars / 1e6).toFixed(2)}M chars · ` : '') +
     `LAMBADA: ${d.lambada.passages.toLocaleString()} pasajes · generado ${data.generated}`;
   $('#bench').hidden = false;
   benchCharts(data);

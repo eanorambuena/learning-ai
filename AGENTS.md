@@ -38,6 +38,12 @@ tail -f X.log
 - `-p NOMBRE valor` sobrescribe variables de la celda con tag `parameters` (la celda de hiperparámetros). Papermill inserta una celda `injected-parameters` justo después.
 - Si el notebook no tiene celda con tag `parameters`, papermill inyecta los valores al inicio y las asignaciones de la celda de hiperparámetros los pisan: **etiquetar esa celda con `parameters`** antes de usar `-p`.
 
+### Un entrenamiento en curso no se arriesga nunca
+
+- Mientras entrena un modelo, todo lo demás (benchmarks, tokenizar, scripts) va **en CPU**: `CUDA_VISIBLE_DEVICES=""`.
+- Antes de lanzar algo en paralelo, mirar la RAM libre en WSL (`free -g`; WSL tiene ~11 GB y un entrenamiento grande usa ~8). Si puede gatillar el OOM killer, esperar a que termine.
+- No matar procesos, reiniciar WSL ni tocar `.wslconfig` sin preguntar antes.
+
 ### Reanudar un entrenamiento cortado
 
 1. **Corrida cortada** (Ezeiza v4, Florianópolis v1/v2/v3): `BackupAndRestore` guarda un backup al final de cada epoch en `checkpoints/<modelo>/backup` y lo borra cuando el entrenamiento termina bien. Basta volver a correr el mismo comando, sin parámetros: retoma desde la última epoch completa (la epoch que se cortó a la mitad se repite entera).

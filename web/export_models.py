@@ -134,6 +134,19 @@ def pick(d, stem):
     for f in [d / f'{stem}_noopt.weights.h5', d / f'{stem}.weights.h5']:
         if f.exists():
             return f
+    parts = sorted(d.glob(f'{stem}_noopt.part*.h5'), key=lambda q: int(q.name.split('.part')[1].split('.')[0]))
+    if parts:   # pesos partidos en shards < 50 MB (Schipol): se unen en un .h5 temporal
+        import h5py
+        out = pathlib.Path(tempfile.gettempdir()) / f'{stem}_merged.weights.h5'
+        with h5py.File(out, 'w') as g:
+            for q in parts:
+                with h5py.File(q, 'r') as f:
+                    g.attrs.update(dict(f.attrs))
+                    def visit(n, o):
+                        if isinstance(o, h5py.Dataset): g.create_dataset(n, data=o[()])
+                        elif o.attrs: g.require_group(n).attrs.update(dict(o.attrs))
+                    f.visititems(visit)
+        return out
     return None
 
 
@@ -186,7 +199,8 @@ def specs():
                          ('florianopolis_v2', 'Florianópolis v2', dict(embed_dim=448, ff=1344)),
                          ('florianopolis_v3', 'Florianópolis v3', dict(embed_dim=360, ff=1080)),
                          ('florianopolis_v4', 'Florianópolis v4', dict(embed_dim=360, ff=1080, full_emb=True)),
-                         ('florianopolis_v5', 'Florianópolis v5', dict(embed_dim=448, ff=1344, n_layers=8, full_emb=True))]:
+                         ('florianopolis_v5', 'Florianópolis v5', dict(embed_dim=448, ff=1344, n_layers=8, full_emb=True)),
+                         ('schipol', 'Schipol', dict(embed_dim=640, ff=1920, heads=10, n_layers=8, full_emb=True))]:
         w = pick(CKPT / d, f'{d}_best')
         tok = CKPT / d / 'tokenizer.json'
         if w and tok.exists():

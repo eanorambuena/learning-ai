@@ -164,7 +164,7 @@ async function run() {
 // ---------- gráficos de benchmarks ----------
 const FAMILIES = [  // [nombre, clase de color]: orden fijo, del más antiguo al más nuevo
   ['Word2Vec', 's1'], ['RNN', 's2'], ['Self-attention', 's3'], ['Mini transformer', 's4'],
-  ['Santiago', 's5'], ['Ezeiza', 's6'], ['Florianópolis', 's7'],
+  ['Santiago', 's5'], ['Ezeiza', 's6'], ['Florianópolis', 's7'], ['Schipol', 's8'],
 ];
 // forma por familia (segunda codificación además del color), trazos relativos al centro
 const SHAPES = [
@@ -175,6 +175,7 @@ const SHAPES = [
   'm0,7l6.5,-11h-13z',                      // triángulo invertido
   'm-2.3,-7h4.6v4.7h4.7v4.6h-4.7v4.7h-4.6v-4.7h-4.7v-4.6h4.7z', // cruz
   'm0,-7.5l2.2,4.5l5,0.7l-3.6,3.5l0.9,5l-4.5,-2.4l-4.5,2.4l0.9,-5l-3.6,-3.5l5,-0.7z', // estrella
+  'm-7,-3h14v6h-14z',                       // barra
 ];
 const familyOf = m => { const f = FAMILIES.find(([n]) => n === m.family); return f && [f[0], f[0], f[1]]; };
 const versionOf = m => m.version ?? 1;
@@ -329,7 +330,7 @@ function roadmapChart(box, models) {
   // etiqueta = familia (el modelo exacto va en el tooltip y la tabla); posición fija por familia para que no choquen
   const LABEL_POS = {
     'Word2Vec': [11, 4, 'start'], 'RNN': [11, 16, 'start'], 'Self-attention': [-11, -6, 'end'],
-    'Mini transformer': [11, 12, 'start'], 'Santiago': [-11, 4, 'end'], 'Ezeiza': [11, 14, 'start'], 'Florianópolis': [-11, -6, 'end'],
+    'Mini transformer': [11, 12, 'start'], 'Santiago': [-11, 4, 'end'], 'Ezeiza': [11, 14, 'start'], 'Florianópolis': [-11, -6, 'end'], 'Schipol': [11, -6, 'start'],
   };
   best.forEach(m => {
     const fi = FAMILIES.findIndex(([k]) => k === m.family);

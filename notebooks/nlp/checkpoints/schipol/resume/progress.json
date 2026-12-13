@@ -4,6 +4,6 @@
  "subepochs": 4,
  "batch_size": 32,
  "step": 105728,
- "best_val_loss": 3.7910611629486084,
- "last_val_loss": null
+ "best_val_loss": 3.428436517715454,
+ "last_val_loss": 3.428436517715454
 }

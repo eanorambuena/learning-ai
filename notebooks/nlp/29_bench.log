@@ -1,0 +1,339 @@
+Input Notebook:  29_benchmarks.ipynb
+Output Notebook: 29_benchmarks.ipynb
+Executing notebook with kernel: tfenv
+Executing Cell 1---------------------------------------
+Ending Cell 1------------------------------------------
+Executing Cell 2---------------------------------------
+TF 2.21.0 | GPU: [PhysicalDevice(name='/physical_device:GPU:0', device_type='GPU')]
+
+Ending Cell 2------------------------------------------
+Executing Cell 3---------------------------------------
+Ending Cell 3------------------------------------------
+Executing Cell 4---------------------------------------
+WikiText-103 test: 62 artículos, 1,238,782 chars, 1,240,816 bytes
+
+BLiMP: 67,000 pares, 67 fenómenos, 13 categorías
+LAMBADA: 5,153 pasajes · ej. objetivo: ['signs', 'Shane', 'insurance', 'Helen', 'chains']
+
+Ending Cell 4------------------------------------------
+Executing Cell 5---------------------------------------
+Ending Cell 5------------------------------------------
+Executing Cell 6---------------------------------------
+Ending Cell 6------------------------------------------
+Executing Cell 7---------------------------------------
+Ending Cell 7------------------------------------------
+Executing Cell 8---------------------------------------
+Embeddings cargados: (9204, 128) (9204, 128)
+Vocabulario cargado: 9204
+
+17 Word2Vec + Dense      word ventana   2   0.11M params  gaianet/london
+18 RNN manual            word ventana   5   0.43M params  gaianet/london
+19 RNN + clipping        word ventana  64   0.43M params  gaianet/london
+20 RNN + Bahdanau        word ventana   5   0.65M params  gaianet/london
+21 self-attention        word ventana   5   0.44M params  gaianet/london
+21_v2 self-attention W32 word ventana  32   0.44M params  gaianet/london
+21_v3 self-attention (emb entrenable) word ventana   5   0.44M params  gaianet/london
+22 mini transformer      word ventana   5   0.52M params  gaianet/london
+22_v2 mini transformer   word ventana   5   0.52M params  gaianet/london
+23 mini transformer      word ventana   5   1.30M params  5M chars de train
+23_v2 mini transformer   word ventana   5   2.66M params  5M chars de train
+Santiago v3              word ventana  32   2.76M params  20M chars de train
+23_v3 mini transformer   word ventana  32   2.66M params     5M chars de train
+Santiago v2              word ventana  32   2.76M params     5M chars de train
+Santiago v4              word ventana  32   2.76M params    20M chars de train
+Ezeiza v1 (epoch 1)      word ventana  64   9.10M params    50M chars de train
+Ezeiza v2                word ventana  64   9.10M params    50M chars de train
+Ezeiza v3                word ventana  64   6.20M params    50M chars de train
+Ezeiza v4                word ventana 256   6.20M params   200M chars de train
+Florianópolis v1         bpe  ventana 256   6.07M params   200M chars de train
+Florianópolis v2         bpe  ventana 256  13.24M params   200M chars de train
+Florianópolis v3         bpe  ventana 256   8.94M params   400M chars de train
+Florianópolis v4         bpe  ventana 256  10.75M params   518M chars de train
+Florianópolis v5         bpe  ventana 256  19.76M params   518M chars de train
+Schipol                  bpe  ventana 256  38.06M params  1718M chars de train
+
+Ending Cell 8------------------------------------------
+Executing Cell 9---------------------------------------
+Ending Cell 9------------------------------------------
+Executing Cell 10--------------------------------------
+Ending Cell 10-----------------------------------------
+Executing Cell 11--------------------------------------
+Ending Cell 11-----------------------------------------
+Executing Cell 12--------------------------------------
+17 Word2Vec + Dense      ppl/palabra  665.83 · acc 0.130 · cobertura 35.8% (2s)
+
+18 RNN manual            ppl/palabra 289206.82 · acc 0.042 · cobertura 61.0% (3s)
+
+19 RNN + clipping        ppl/palabra 137485.84 · acc 0.050 · cobertura 61.0% (2s)
+
+20 RNN + Bahdanau        ppl/palabra 349028.71 · acc 0.048 · cobertura 61.0% (1s)
+
+21 self-attention        ppl/palabra 12383756.16 · acc 0.045 · cobertura 61.0% (1s)
+
+21_v2 self-attention W32 ppl/palabra 1690.44 · acc 0.130 · cobertura 61.0% (2s)
+
+21_v3 self-attention (emb entrenable) ppl/palabra 384677703.42 · acc 0.048 · cobertura 61.0% (1s)
+
+22 mini transformer      ppl/palabra 73398156.75 · acc 0.032 · cobertura 61.0% (2s)
+
+22_v2 mini transformer   ppl/palabra 154096170.11 · acc 0.047 · cobertura 61.0% (2s)
+
+23 mini transformer      ppl/palabra  237.98 · acc 0.180 · cobertura 68.8% (3s)
+
+23_v2 mini transformer   ppl/palabra  407.22 · acc 0.174 · cobertura 83.0% (3s)
+
+Santiago v3              ppl/palabra  179.84 · acc 0.216 · cobertura 83.0% (27s)
+
+23_v3 mini transformer   ppl/palabra 1313.18 · acc 0.179 · cobertura 83.0% (4s)
+
+Santiago v2              ppl/palabra  165.12 · acc 0.224 · cobertura 83.0% (4s)
+
+Santiago v4              ppl/palabra  164.24 · acc 0.225 · cobertura 83.0% (4s)
+
+Ezeiza v1 (epoch 1)      ppl/palabra  135.58 · acc 0.241 · cobertura 83.0% (5s)
+
+Ezeiza v2                ppl/palabra   94.80 · acc 0.262 · cobertura 83.0% (6s)
+
+Ezeiza v3                ppl/palabra   91.07 · acc 0.271 · cobertura 83.0% (6s)
+
+Ezeiza v4                ppl/palabra   61.33 · acc 0.304 · cobertura 83.0% (5s)
+
+Florianópolis v1         1.3107 bits/byte · ppl/token  32.74 · acc 0.371 · 323,145 tokens (9s)
+
+Florianópolis v2         1.2539 bits/byte · ppl/token  28.14 · acc 0.391 · 323,145 tokens (10s)
+
+Florianópolis v3         1.3059 bits/byte · ppl/token  32.39 · acc 0.372 · 322,957 tokens (9s)
+
+Florianópolis v4         1.2005 bits/byte · ppl/token  24.47 · acc 0.402 · 322,942 tokens (9s)
+
+Florianópolis v5         1.1829 bits/byte · ppl/token  23.34 · acc 0.409 · 322,942 tokens (13s)
+
+Schipol                  1.2499 bits/byte · ppl/token  26.67 · acc 0.388 · 327,378 tokens (17s)
+
+Ending Cell 12-----------------------------------------
+Executing Cell 13--------------------------------------
+Ending Cell 13-----------------------------------------
+Executing Cell 14--------------------------------------
+FineWeb-Edu held-out: 442 docs, 2,008,123 chars, 2,021,790 bytes
+
+17 Word2Vec + Dense      ppl/palabra 1010.46 · acc 0.097 · cobertura 33.3% (1s)
+
+18 RNN manual            ppl/palabra 463798.66 · acc 0.031 · cobertura 59.0% (1s)
+
+19 RNN + clipping        ppl/palabra 211028.54 · acc 0.038 · cobertura 59.0% (2s)
+
+20 RNN + Bahdanau        ppl/palabra 571291.73 · acc 0.038 · cobertura 59.0% (1s)
+
+21 self-attention        ppl/palabra 23852689.68 · acc 0.035 · cobertura 59.0% (1s)
+
+21_v2 self-attention W32 ppl/palabra 2080.13 · acc 0.099 · cobertura 59.0% (2s)
+
+21_v3 self-attention (emb entrenable) ppl/palabra 794862273.11 · acc 0.037 · cobertura 59.0% (1s)
+
+22 mini transformer      ppl/palabra 136239488.70 · acc 0.025 · cobertura 59.0% (3s)
+
+22_v2 mini transformer   ppl/palabra 272354793.42 · acc 0.034 · cobertura 59.0% (3s)
+
+23 mini transformer      ppl/palabra  390.34 · acc 0.143 · cobertura 68.5% (3s)
+
+23_v2 mini transformer   ppl/palabra  750.58 · acc 0.128 · cobertura 81.4% (4s)
+
+Santiago v3              ppl/palabra  412.01 · acc 0.153 · cobertura 81.4% (41s)
+
+23_v3 mini transformer   ppl/palabra 4639.50 · acc 0.122 · cobertura 81.4% (5s)
+
+Santiago v2              ppl/palabra  381.69 · acc 0.158 · cobertura 81.4% (5s)
+
+Santiago v4              ppl/palabra  378.25 · acc 0.160 · cobertura 81.4% (6s)
+
+Ezeiza v1 (epoch 1)      ppl/palabra  329.93 · acc 0.165 · cobertura 81.4% (5s)
+
+Ezeiza v2                ppl/palabra  220.70 · acc 0.185 · cobertura 81.4% (6s)
+
+Ezeiza v3                ppl/palabra  209.10 · acc 0.190 · cobertura 81.4% (6s)
+
+Ezeiza v4                ppl/palabra  140.66 · acc 0.217 · cobertura 81.4% (6s)
+
+Florianópolis v1         1.6714 bits/byte · acc 0.290 · 544,718 tokens (11s)
+
+Florianópolis v2         1.6094 bits/byte · acc 0.306 · 544,718 tokens (13s)
+
+Florianópolis v3         1.6210 bits/byte · acc 0.296 · 539,820 tokens (12s)
+
+Florianópolis v4         1.5182 bits/byte · acc 0.321 · 539,672 tokens (12s)
+
+Florianópolis v5         1.4969 bits/byte · acc 0.329 · 539,672 tokens (16s)
+
+Schipol                  1.2356 bits/byte · acc 0.377 · 515,841 tokens (22s)
+
+Ending Cell 14-----------------------------------------
+Executing Cell 15--------------------------------------
+Ending Cell 15-----------------------------------------
+Executing Cell 16--------------------------------------
+Pares con todas las palabras en el vocabulario de 9204: 4,917 / 67,000 (7.3%)
+
+17 Word2Vec + Dense      BLiMP         subconjunto en vocab 47.9% (6s)
+
+18 RNN manual            BLiMP         subconjunto en vocab 53.3% (7s)
+
+19 RNN + clipping        BLiMP         subconjunto en vocab 51.7% (9s)
+
+20 RNN + Bahdanau        BLiMP         subconjunto en vocab 53.7% (6s)
+
+21 self-attention        BLiMP         subconjunto en vocab 53.3% (7s)
+
+21_v2 self-attention W32 BLiMP         subconjunto en vocab 53.8% (8s)
+
+21_v3 self-attention (emb entrenable) BLiMP         subconjunto en vocab 52.1% (7s)
+
+22 mini transformer      BLiMP         subconjunto en vocab 52.4% (12s)
+
+22_v2 mini transformer   BLiMP         subconjunto en vocab 52.7% (12s)
+
+23 mini transformer      BLiMP         subconjunto en vocab 57.1% (13s)
+
+23_v2 mini transformer   BLiMP         subconjunto en vocab 56.2% (13s)
+
+Santiago v3              BLiMP         subconjunto en vocab 58.5% (42s)
+
+23_v3 mini transformer   BLiMP         subconjunto en vocab 58.0% (11s)
+
+Santiago v2              BLiMP         subconjunto en vocab 62.1% (12s)
+
+Santiago v4              BLiMP         subconjunto en vocab 62.1% (12s)
+
+Ezeiza v1 (epoch 1)      BLiMP         subconjunto en vocab 63.7% (19s)
+
+Ezeiza v2                BLiMP         subconjunto en vocab 63.6% (23s)
+
+Ezeiza v3                BLiMP         subconjunto en vocab 65.4% (19s)
+
+Ezeiza v4                BLiMP         subconjunto en vocab 66.5% (19s)
+
+Florianópolis v1         BLiMP 64.4% · subconjunto en vocab 67.0% (34s)
+
+Florianópolis v2         BLiMP 67.1% · subconjunto en vocab 68.7% (46s)
+
+Florianópolis v3         BLiMP 66.0% · subconjunto en vocab 68.2% (40s)
+
+Florianópolis v4         BLiMP 67.9% · subconjunto en vocab 69.5% (47s)
+
+Florianópolis v5         BLiMP 69.0% · subconjunto en vocab 71.0% (65s)
+
+Schipol                  BLiMP 71.2% · subconjunto en vocab 74.4% (103s)
+
+Ending Cell 16-----------------------------------------
+Executing Cell 17--------------------------------------
+Ending Cell 17-----------------------------------------
+Executing Cell 18--------------------------------------
+Objetivos en el vocabulario de palabras: 2,110 / 5,153 (40.9%)
+17 Word2Vec + Dense      LAMBADA acc 0.0% · en vocab 0.0% · ppl palabra objetivo 104960.2 (0s)
+
+18 RNN manual            LAMBADA acc 0.0% · en vocab 0.0% · ppl palabra objetivo 2192314.0 (0s)
+
+19 RNN + clipping        LAMBADA acc 0.0% · en vocab 0.0% · ppl palabra objetivo 781356.6 (0s)
+20 RNN + Bahdanau        LAMBADA acc 0.0% · en vocab 0.0% · ppl palabra objetivo 4376517.2 (0s)
+
+21 self-attention        LAMBADA acc 0.0% · en vocab 0.0% · ppl palabra objetivo 2610342426.0 (0s)
+21_v2 self-attention W32 LAMBADA acc 0.0% · en vocab 0.0% · ppl palabra objetivo   5415.7 (0s)
+
+21_v3 self-attention (emb entrenable) LAMBADA acc 0.0% · en vocab 0.0% · ppl palabra objetivo 26535234880.9 (0s)
+
+22 mini transformer      LAMBADA acc 0.0% · en vocab 0.0% · ppl palabra objetivo 3715967019.5 (0s)
+
+22_v2 mini transformer   LAMBADA acc 0.0% · en vocab 0.0% · ppl palabra objetivo 4225639931.7 (0s)
+
+23 mini transformer      LAMBADA acc 0.0% · en vocab 0.0% · ppl palabra objetivo  25906.5 (0s)
+
+23_v2 mini transformer   LAMBADA acc 0.0% · en vocab 0.0% · ppl palabra objetivo  79605.6 (1s)
+
+Santiago v3              LAMBADA acc 0.1% · en vocab 0.1% · ppl palabra objetivo  49570.8 (8s)
+
+23_v3 mini transformer   LAMBADA acc 0.0% · en vocab 0.0% · ppl palabra objetivo 8495390.5 (0s)
+
+Santiago v2              LAMBADA acc 0.1% · en vocab 0.2% · ppl palabra objetivo  44114.5 (0s)
+
+Santiago v4              LAMBADA acc 0.0% · en vocab 0.1% · ppl palabra objetivo  54096.6 (0s)
+
+Ezeiza v1 (epoch 1)      LAMBADA acc 0.3% · en vocab 0.8% · ppl palabra objetivo  32682.7 (1s)
+
+Ezeiza v2                LAMBADA acc 0.5% · en vocab 1.2% · ppl palabra objetivo  12722.7 (1s)
+
+Ezeiza v3                LAMBADA acc 0.6% · en vocab 1.5% · ppl palabra objetivo   8413.9 (1s)
+
+Ezeiza v4                LAMBADA acc 2.3% · en vocab 5.6% · ppl palabra objetivo   2607.8 (1s)
+
+Florianópolis v1         LAMBADA acc 3.1% · en vocab 2.9% · ppl palabra objetivo   4745.1 (8s)
+
+Florianópolis v2         LAMBADA acc 5.5% · en vocab 5.8% · ppl palabra objetivo   3434.0 (9s)
+
+Florianópolis v3         LAMBADA acc 3.6% · en vocab 3.8% · ppl palabra objetivo   4342.1 (8s)
+
+Florianópolis v4         LAMBADA acc 9.2% · en vocab 9.3% · ppl palabra objetivo   1509.6 (9s)
+
+Florianópolis v5         LAMBADA acc 9.1% · en vocab 9.8% · ppl palabra objetivo   1428.8 (11s)
+
+Schipol                  LAMBADA acc 13.4% · en vocab 14.2% · ppl palabra objetivo    693.5 (14s)
+
+Ending Cell 18-----------------------------------------
+Executing Cell 19--------------------------------------
+Ending Cell 19-----------------------------------------
+Executing Cell 20--------------------------------------
+                                       kind  params train_chars  window  test_bpb  test_word_ppl  test_coverage  test_acc  fineweb_bpb  fineweb_word_ppl  blimp  blimp_covered  lambada_acc  lambada_acc_covered      lambada_ppl
+title                                                                                                                                                                                                                            
+17 Word2Vec + Dense                    word   0.11M           —       2       NaN       665.8319         0.3583    0.1304          NaN         1010.4577    NaN         0.4795       0.0000               0.0000      104960.1945
+18 RNN manual                          word   0.43M           —       5       NaN    289206.8232         0.6101    0.0422          NaN       463798.6647    NaN         0.5327       0.0002               0.0005     2192314.0489
+19 RNN + clipping                      word   0.43M           —      64       NaN    137485.8422         0.6101    0.0505          NaN       211028.5410    NaN         0.5169       0.0000               0.0000      781356.5892
+20 RNN + Bahdanau                      word   0.65M           —       5       NaN    349028.7103         0.6101    0.0479          NaN       571291.7286    NaN         0.5372       0.0000               0.0000     4376517.1817
+21 self-attention                      word   0.44M           —       5       NaN  12383756.1570         0.6101    0.0448          NaN     23852689.6788    NaN         0.5328       0.0000               0.0000  2610342425.9513
+21_v2 self-attention W32               word   0.44M           —      32       NaN      1690.4396         0.6101    0.1305          NaN         2080.1311    NaN         0.5378       0.0000               0.0000        5415.7055
+21_v3 self-attention (emb entrenable)  word   0.44M           —       5       NaN 384677703.4207         0.6101    0.0483          NaN    794862273.1094    NaN         0.5212       0.0002               0.0005 26535234880.9094
+22 mini transformer                    word   0.52M           —       5       NaN  73398156.7532         0.6101    0.0317          NaN    136239488.7017    NaN         0.5243       0.0002               0.0005  3715967019.5116
+22_v2 mini transformer                 word   0.52M           —       5       NaN 154096170.1106         0.6101    0.0469          NaN    272354793.4235    NaN         0.5274       0.0000               0.0000  4225639931.7461
+23 mini transformer                    word    1.3M          5M       5       NaN       237.9817         0.6881    0.1804          NaN          390.3352    NaN         0.5710       0.0000               0.0000       25906.5240
+23_v2 mini transformer                 word   2.66M          5M       5       NaN       407.2184         0.8301    0.1742          NaN          750.5806    NaN         0.5619       0.0000               0.0000       79605.6236
+Santiago v3                            word   2.76M         20M      32       NaN       179.8401         0.8301    0.2162          NaN          412.0150    NaN         0.5853       0.0006               0.0014       49570.7568
+23_v3 mini transformer                 word   2.66M          5M      32       NaN      1313.1787         0.8301    0.1791          NaN         4639.5038    NaN         0.5798       0.0000               0.0000     8495390.5223
+Santiago v2                            word   2.76M          5M      32       NaN       165.1190         0.8301    0.2241          NaN          381.6899    NaN         0.6207       0.0010               0.0024       44114.4877
+Santiago v4                            word   2.76M         20M      32       NaN       164.2382         0.8301    0.2254          NaN          378.2518    NaN         0.6209       0.0004               0.0009       54096.6135
+Ezeiza v1 (epoch 1)                    word    9.1M         50M      64       NaN       135.5802         0.8301    0.2413          NaN          329.9264    NaN         0.6370       0.0033               0.0081       32682.6568
+Ezeiza v2                              word    9.1M         50M      64       NaN        94.7980         0.8301    0.2617          NaN          220.7027    NaN         0.6358       0.0049               0.0118       12722.6756
+Ezeiza v3                              word    6.2M         50M      64       NaN        91.0694         0.8301    0.2708          NaN          209.1035    NaN         0.6537       0.0060               0.0147        8413.8883
+Ezeiza v4                              word    6.2M        200M     256       NaN        61.3261         0.8301    0.3040          NaN          140.6624    NaN         0.6650       0.0229               0.0559        2607.8317
+Florianópolis v1                        bpe   6.07M        200M     256    1.3107            NaN            NaN    0.3714       1.6714               NaN 0.6440         0.6699       0.0314               0.0294        4745.1103
+Florianópolis v2                        bpe  13.24M        200M     256    1.2539            NaN            NaN    0.3907       1.6094               NaN 0.6705         0.6874       0.0551               0.0578        3434.0370
+Florianópolis v3                        bpe   8.94M        400M     256    1.3059            NaN            NaN    0.3716       1.6210               NaN 0.6598         0.6823       0.0363               0.0384        4342.0622
+Florianópolis v4                        bpe  10.75M        518M     256    1.2005            NaN            NaN    0.4018       1.5182               NaN 0.6792         0.6947       0.0918               0.0934        1509.6100
+Florianópolis v5                        bpe  19.76M        518M     256    1.1829            NaN            NaN    0.4094       1.4969               NaN 0.6897         0.7098       0.0908               0.0981        1428.8066
+Schipol                                 bpe  38.06M       1718M     256    1.2499            NaN            NaN    0.3884       1.2356               NaN 0.7122         0.7444       0.1341               0.1417         693.4820
+
+Ending Cell 20-----------------------------------------
+Executing Cell 21--------------------------------------
+<Figure size 1700x480 with 3 Axes>
+Ending Cell 21-----------------------------------------
+Executing Cell 22--------------------------------------
+BLiMP por categoría (modelos BPE, todos los pares):
+                           Florianópolis v1  Florianópolis v2  Florianópolis v3  Florianópolis v4  Florianópolis v5  Schipol  pares
+anaphor_agreement                      77.2              80.4              78.0              88.4              88.9     81.7   2000
+argument_structure                     65.8              69.9              69.0              70.4              71.3     73.1   7000
+binding                                69.8              70.5              70.7              76.9              74.3     74.3   7000
+control_raising                        64.1              68.2              63.4              68.7              68.5     70.2   5000
+determiner_noun_agreement              76.4              79.8              79.3              82.1              84.4     87.9   8000
+ellipsis                               62.0              70.5              63.2              69.8              74.1     73.8   2000
+filler_gap_dependency                  63.9              64.8              65.6              65.6              65.0     68.7   7000
+irregular_forms                        92.6              88.0              88.1              89.8              88.8     90.0   2000
+island_effects                         49.5              51.7              53.6              48.6              51.6     54.9   8000
+npi_licensing                          45.8              49.8              48.5              43.6              49.3     52.5   7000
+quantifiers                            60.4              63.0              54.6              61.3              59.0     66.1   4000
+s-selection                            76.4              76.3              75.4              78.0              80.2     77.1   2000
+subject_verb_agreement                 68.7              72.0              72.6              78.0              78.4     81.3   6000
+
+Ending Cell 22-----------------------------------------
+Executing Cell 23--------------------------------------
+Ending Cell 23-----------------------------------------
+Executing Cell 24--------------------------------------
+escrito /home/eanorambuena/Desktop/learning-ai/web/site/benchmarks.json
+
+Ending Cell 24-----------------------------------------
+Executing Cell 25--------------------------------------
+Ending Cell 25-----------------------------------------

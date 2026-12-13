@@ -46,6 +46,16 @@ tail -f X.log
 
 ### Reanudar un entrenamiento cortado
 
+**Modelos nuevos (desde Florianópolis v5-ES y Schipol v2): `nlp_lib/resume.py`.** Reanudación exacta, desde cualquier PC:
+
+- Un tramo de Keras = **1000 steps** en todos los modelos. Al final de cada tramo `BackupAndRestore` guarda pesos + AdamW + epoch en `checkpoints/<modelo>/backup`, y en segundo plano se sube troceado (shards < 100 MB) al GitHub Release `resume-<modelo>` (reemplaza al anterior: el repo no crece). Si una subida sigue en curso, se salta esa.
+- Al lanzar, se usa el checkpoint **más nuevo** entre el backup local y el del release. Basta volver a correr el mismo comando, en este u otro PC (con `gh` autenticado).
+- Los datos dependen solo del step: orden fijo (`SCHEDULE`) y desplazamientos aleatorios con semilla fija + step (`tf.random.stateless_uniform`). Retomar da los mismos batches que sin corte.
+- Probado en CPU (corte a mitad de tramo, otro PC sin backup, PC con backup viejo): pesos finales idénticos a la corrida sin corte (diferencia 0.0).
+- El `gh` de WSL es viejo: no tiene `release delete-asset` ni `--cleanup-tag`; se usa `gh api`.
+
+**Modelos anteriores:**
+
 1. **Corrida cortada** (Ezeiza v4, Florianópolis v1/v2/v3): `BackupAndRestore` guarda un backup al final de cada epoch en `checkpoints/<modelo>/backup` y lo borra cuando el entrenamiento termina bien. Basta volver a correr el mismo comando, sin parámetros: retoma desde la última epoch completa (la epoch que se cortó a la mitad se repite entera).
 2. **Desde un checkpoint guardado** (solo Florianópolis v3, que tiene `RESUME_WEIGHTS` e `INITIAL_EPOCH`): pasar el `*_best.weights.h5` (con o sin estado del optimizador) y las epochs ya completas. El LR coseno continúa desde esa epoch.
 

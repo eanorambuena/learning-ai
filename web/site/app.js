@@ -118,7 +118,12 @@ async function generate(entry, prompt, out, opts) {
   const n = meta.tokens === 'bpe' ? opts.n * 1.5 : opts.n;   // ~1.5 tokens BPE por palabra
   out.textContent = '';
   for (let i = 0; i < n && running; i++) {
-    ids.push(sample(logitsFor(entry, ids), opts.temperature, opts.topK, banned));
+    const logits = logitsFor(entry, ids);
+    if (logits.some(v => !Number.isFinite(v))) {   // NaN/inf (p. ej. GPU del celular en 16 bits): detener en vez de muestrear basura
+      out.textContent += ' [NaN: generación detenida]';
+      break;
+    }
+    ids.push(sample(logits, opts.temperature, opts.topK, banned));
     out.textContent = entry.decode(ids.slice(start));
     await tf.nextFrame();
   }

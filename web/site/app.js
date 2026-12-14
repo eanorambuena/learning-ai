@@ -28,41 +28,64 @@ function setLoadState(meta, text) {
   if (el) el.textContent = text;
 }
 
-// Precarga en segundo plano, del más chico al más grande, de a uno, y en pausa mientras se genera.
+// Precarga en segundo plano, de a uno y en pausa mientras se genera: primero los modelos marcados (los que el
+// usuario va a usar), después el resto; dentro de cada grupo, del más chico al más grande.
 async function prefetch() {
   const idle = () => new Promise(r => (window.requestIdleCallback || setTimeout)(r, { timeout: 2000 }));
-  for (const meta of [...metas].sort((a, b) => a.params - b.params)) {
+  const checked = m => $(`input[value="${m.id}"]`)?.checked ? 0 : 1;
+  for (const meta of [...metas].sort((a, b) => checked(a) - checked(b) || a.params - b.params)) {
     while (running) await new Promise(r => setTimeout(r, 500));
     await idle();
     try {
       const entry = await load(meta);
-      if (!entry.warm) { logitsFor(entry, [0]); entry.warm = true; }   // compila los shaders de WebGL una vez
+      if (!entry.warm) { await candidates(entry, [0], 1); entry.warm = true; }   // compila los shaders de WebGL una vez
     } catch (e) { console.warn('precarga', meta.id, e); setLoadState(meta, 'error al precargar'); }
   }
 }
 
-// Caché persistente de los archivos del modelo (Cache Storage): se guardan al bajarlos y en la próxima visita
-// solo se revalidan con su ETag (304 = sin descarga). Si un modelo se reexporta, el ETag cambia y se baja de nuevo.
+// Caché persistente de los archivos del modelo (Cache Storage), "stale-while-revalidate":
+// - si el archivo ya está guardado, se usa al instante (sin esperar a la red);
+// - en segundo plano se revalidan todos los archivos del modelo con su ETag (304 = sin descarga);
+// - si alguno cambió (modelo reexportado), se borra TODO lo guardado de ese modelo, para no mezclar shards de
+//   versiones distintas: la próxima visita lo baja completo de nuevo.
 const MODEL_CACHE = 'models-v1';
-async function cachedFetch(url, init) {
-  let cache;
-  try { cache = await caches.open(MODEL_CACHE); } catch { return fetch(url, init); }   // sin Cache Storage (p. ej. http)
-  const hit = await cache.match(url);
+async function openCache() { try { return await caches.open(MODEL_CACHE); } catch { return null; } }   // sin Cache Storage (p. ej. http)
+
+async function networkFetch(cache, url, init, hit) {
   const etag = hit?.headers.get('ETag');
-  try {
-    const res = await fetch(url, { ...init, cache: 'no-store', headers: etag ? { 'If-None-Match': etag } : {} });
-    if (res.status === 304 && hit) return hit;
-    if (res.ok) { cache.put(url, res.clone()).catch(() => {}); return res; }
-    return hit || res;
-  } catch (e) {
-    if (hit) return hit;   // sin red: usar lo guardado
-    throw e;
-  }
+  const res = await fetch(url, { ...init, cache: 'no-store', headers: etag ? { 'If-None-Match': etag } : {} });
+  if (res.status === 304 && hit) return { res: hit, changed: false };
+  if (res.ok) { await cache.put(url, res.clone()).catch(() => {}); return { res, changed: !!hit }; }
+  return { res: hit || res, changed: false };
+}
+
+function modelFetcher(base) {
+  const served = [];   // archivos servidos desde la caché: se revalidan después de cargar
+  const fetchFunc = async (url, init) => {
+    const cache = await openCache();
+    if (!cache) return fetch(url, init);
+    const hit = await cache.match(url);
+    if (hit) { served.push(url); return hit; }
+    return (await networkFetch(cache, url, init)).res;
+  };
+  const revalidate = async () => {
+    const cache = await openCache();
+    if (!cache || !served.length) return;
+    try {
+      const results = await Promise.all(served.map(async u => (await networkFetch(cache, u, {}, await cache.match(u))).changed));
+      if (results.some(Boolean)) {
+        for (const req of await cache.keys()) if (new URL(req.url).pathname.includes('/' + base)) await cache.delete(req);
+        console.info('modelo actualizado en el servidor; se bajará completo en la próxima visita:', base);
+      }
+    } catch { /* sin red: se queda lo guardado */ }
+  };
+  return { fetchFunc, revalidate };
 }
 
 async function loadModel(meta) {
   setLoadState(meta, 'descargando…');
   const base = `models/${meta.id}/`;
+  const { fetchFunc: cachedFetch, revalidate } = modelFetcher(base);
   const model = await tf.loadGraphModel(base + 'model.json', { fetchFunc: cachedFetch });
   let encode, decode;
   if (meta.tokens === 'bpe') {
@@ -84,7 +107,20 @@ async function loadModel(meta) {
     decode = ids => ids.map(i => words[i] ?? '<unk>').join(' ');
   }
   setLoadState(meta, 'listo');
+  revalidate();   // en segundo plano: no retrasa la carga
   return { meta, model, encode, decode };
+}
+
+// Los k tokens más probables: top-k en la GPU, así solo se transfieren k valores (no los 8.192 logits) y sin
+// bloquear la página (data() asíncrono en vez de dataSync(), como recomienda la guía de TF.js).
+async function candidates(entry, ids, k) {
+  const [values, indices] = tf.tidy(() => {
+    const logits = logitsFor(entry, ids).reshape([-1]).toFloat();   // float32: el top-k de fp16 en algunos celulares falla
+    const t = tf.topk(logits, Math.min(k, logits.size));
+    return [t.values, t.indices];
+  });
+  try { return { values: await values.data(), indices: await indices.data() }; }
+  finally { values.dispose(); indices.dispose(); }
 }
 
 function logitsFor(entry, ids) {
@@ -96,18 +132,18 @@ function logitsFor(entry, ids) {
   // Andes: relleno a la izquierda (como se entrenó). Los demás: a la derecha + posición n.
   if (meta.fixed_window) { ctx = Array(W - n).fill(0).concat(ctx); n = W; }
   else ctx = ctx.concat(Array(W - n).fill(0));
-  return tf.tidy(() => model.execute({ ids: tf.tensor2d([ctx], [1, W], 'int32'), n: tf.scalar(n, 'int32') }).dataSync());
+  return tf.tidy(() => model.execute({ ids: tf.tensor2d([ctx], [1, W], 'int32'), n: tf.scalar(n, 'int32') }));   // tensor (llamar dentro de tf.tidy)
 }
 
-function sample(logits, temperature, topK, banned) {
-  const idx = Array.from(logits.keys()).filter(i => !banned.has(i));
-  idx.sort((a, b) => logits[b] - logits[a]);
-  const top = idx.slice(0, topK);
-  const max = logits[top[0]] / temperature;
-  const p = top.map(i => Math.exp(logits[i] / temperature - max));
+// values/indices vienen del top-k, ya ordenados de mayor a menor
+function sample({ values, indices }, temperature, topK, banned) {
+  const top = [];
+  for (let j = 0; j < indices.length && top.length < topK; j++) if (!banned.has(indices[j])) top.push(j);
+  const max = values[top[0]] / temperature;
+  const p = top.map(j => Math.exp(values[j] / temperature - max));
   let r = Math.random() * p.reduce((a, b) => a + b, 0);
-  for (let j = 0; j < top.length; j++) { r -= p[j]; if (r <= 0) return top[j]; }
-  return top[top.length - 1];
+  for (let j = 0; j < top.length; j++) { r -= p[j]; if (r <= 0) return indices[top[j]]; }
+  return indices[top[top.length - 1]];
 }
 
 async function generate(entry, prompt, out, opts) {
@@ -118,12 +154,12 @@ async function generate(entry, prompt, out, opts) {
   const n = meta.tokens === 'bpe' ? opts.n * 1.5 : opts.n;   // ~1.5 tokens BPE por palabra
   out.textContent = '';
   for (let i = 0; i < n && running; i++) {
-    const logits = logitsFor(entry, ids);
-    if (logits.some(v => !Number.isFinite(v))) {   // NaN/inf (p. ej. GPU del celular en 16 bits): detener en vez de muestrear basura
+    const cand = await candidates(entry, ids, opts.topK + banned.size);
+    if (cand.values.some(v => !Number.isFinite(v))) {   // NaN/inf (p. ej. GPU del celular en 16 bits): detener en vez de muestrear basura
       out.textContent += ' [NaN: generación detenida]';
       break;
     }
-    ids.push(sample(logits, opts.temperature, opts.topK, banned));
+    ids.push(sample(cand, opts.temperature, opts.topK, banned));
     out.textContent = entry.decode(ids.slice(start));
     await tf.nextFrame();
   }

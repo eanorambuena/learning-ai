@@ -164,7 +164,7 @@ async function run() {
 // ---------- gráficos de benchmarks ----------
 const FAMILIES = [  // [nombre, clase de color]: orden fijo, del más antiguo al más nuevo
   ['Word2Vec', 's1'], ['RNN', 's2'], ['Self-attention', 's3'], ['Mini transformer', 's4'],
-  ['Santiago', 's5'], ['Ezeiza', 's6'], ['Florianópolis', 's7'], ['Schipol', 's8'],
+  ['Santiago', 's5'], ['Ezeiza', 's6'], ['Florianópolis', 's7'], ['Biscay', 's8'],
 ];
 // forma por familia (segunda codificación además del color), trazos relativos al centro
 const SHAPES = [
@@ -280,9 +280,8 @@ function barPanel(box, models, { title, note, key, fmt, zoom, minBetter }) {
 
 // próximos modelos del roadmap (README, fases 2–3): params calculados con sus dims
 const FUTURE = [
-  { title: 'Schipol', params: 38e6, spec: '640 dims × 8 capas · ~770M tokens (WikiText-103 + FineWeb-Edu, solo inglés)', status: 'entrenando' },
-  { title: 'Schipol v2', params: 38e6, spec: 'igual que Schipol con arquitectura moderna (RoPE, SwiGLU, RMSNorm)', status: 'planeado' },
-  { title: 'Eindhoven (Transformer Base)', params: 63e6, spec: '768 dims × 8 capas · ~1.3B tokens', status: 'planeado' },
+  { title: 'Biscay v2', params: 38e6, spec: 'igual que Biscay v1, en 1 epoch con annealing de WikiText al final (~867M tokens)', status: 'por entrenar' },
+  { title: 'Schiphol (Transformer Base)', params: 63e6, spec: '768 dims × 8 capas · ~1.3B tokens', status: 'planeado' },
 ];
 
 function roadmapChart(box, models) {
@@ -330,7 +329,7 @@ function roadmapChart(box, models) {
   // etiqueta = familia (el modelo exacto va en el tooltip y la tabla); posición fija por familia para que no choquen
   const LABEL_POS = {
     'Word2Vec': [11, 4, 'start'], 'RNN': [11, 16, 'start'], 'Self-attention': [-11, -6, 'end'],
-    'Mini transformer': [11, 12, 'start'], 'Santiago': [-11, 4, 'end'], 'Ezeiza': [11, 14, 'start'], 'Florianópolis': [-11, -6, 'end'], 'Schipol': [11, -6, 'start'],
+    'Mini transformer': [11, 12, 'start'], 'Santiago': [-11, 4, 'end'], 'Ezeiza': [11, 14, 'start'], 'Florianópolis': [-11, -6, 'end'], 'Biscay': [11, -6, 'start'],
   };
   best.forEach(m => {
     const fi = FAMILIES.findIndex(([k]) => k === m.family);

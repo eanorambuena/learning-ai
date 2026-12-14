@@ -50,7 +50,7 @@ Lo que ya construiste a mano (backprop, RNN, atención, transformer) es justamen
 ## En curso
 
 - [ ] Florianópolis v5 (~20M, en cola).
-- [ ] Schipol (~38M) y Eindhoven (~63M, Transformer Base). Ver el roadmap en el [README](README.md).
+- [ ] Biscay v1 (~38M) y Schiphol (~63M, Transformer Base). Ver el roadmap en el [README](README.md).
 
 ## Lo que falta
 
@@ -112,7 +112,7 @@ Base de RLHF. Los entornos de `gymnasium` corren en CPU.
 
 ### D. LLM: post-entrenamiento, inferencia e interpretabilidad (`notebooks/nlp/`)
 
-Volver a Florianópolis/Schipol y pasar de modelo base a asistente. Se ejecuta sobre los pesos que ya existen.
+Volver a Florianópolis/Biscay v1 y pasar de modelo base a asistente. Se ejecuta sobre los pesos que ya existen.
 
 **Núcleo a mano:** la capa LoRA (45), la loss de DPO (46) y el KV cache (47). Son pocas líneas y aparecen en todos los LLM actuales.
 
@@ -123,7 +123,7 @@ Volver a Florianópolis/Schipol y pasar de modelo base a asistente. Se ejecuta s
 | 46 | `46_dpo` | Preferencias (elegida vs. rechazada) sin modelo de recompensa; conecta con C |
 | 47 | `47_kv_cache` | Generación con KV cache; medir tokens/s con y sin cache en CPU |
 | 48 | `48_cuantizacion_int8` | Cuantización post-entrenamiento a int8, costo en bits por byte vs. velocidad en CPU |
-| 49 | `49_distilacion` | Destilar Schipol/Florianópolis v5 en un modelo más chico con soft targets |
+| 49 | `49_distilacion` | Destilar Biscay v1/Florianópolis v5 en un modelo más chico con soft targets |
 | 50 | `50_interpretabilidad` | Mapas de atención, probing de representaciones, buscar induction heads en los propios modelos |
 
 **Listo cuando:** Florianópolis responde instrucciones simples y existe una versión int8 que corre más rápido en CPU con poca pérdida medida.
@@ -162,7 +162,7 @@ Para cuando A–E estén hechos, según interés:
 ## Cómo se ve el mapa
 
 ```
-basics ─ embeddings ─ RNN/atención ─ MicroLMs ─ Florianópolis ─ Schipol ─ Eindhoven
+basics ─ embeddings ─ RNN/atención ─ MicroLMs ─ Florianópolis ─ Biscay ─ Schiphol
                                                      │
                           A visión ─ B generativos ─ C RL ─ D post-entrenamiento LLM
                                                      │

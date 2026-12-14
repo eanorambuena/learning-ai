@@ -1,6 +1,6 @@
 ---
 name: entrenar-modelos
-description: Cómo entrenar, reanudar, benchmarkear y publicar los modelos de este repo (Florianópolis, Schipol, etc.) en el PC local con GPU en WSL2. Usar al lanzar o retomar un entrenamiento, al subir pesos, al correr el notebook 29 de benchmarks o al actualizar la web con resultados.
+description: Cómo entrenar, reanudar, benchmarkear y publicar los modelos de este repo (Florianópolis, Biscay v1, etc.) en el PC local con GPU en WSL2. Usar al lanzar o retomar un entrenamiento, al subir pesos, al correr el notebook 29 de benchmarks o al actualizar la web con resultados.
 ---
 
 # Entrenar modelos en este repo
@@ -11,9 +11,9 @@ Complementa `AGENTS.md`; manda AGENTS.md si algo choca, salvo donde se aclara ab
 
 | Para | Comando |
 |---|---|
-| Ver estado: procesos, GPU (uso, temperatura, throttling), RAM y log | `bash .claude/skills/entrenar-modelos/scripts/status.sh 30_schipol.log` |
+| Ver estado: procesos, GPU (uso, temperatura, throttling), RAM y log | `bash .claude/skills/entrenar-modelos/scripts/status.sh 30_biscay.log` |
 | ¿Está libre la GPU? (exit 0 = libre) | `bash .claude/skills/entrenar-modelos/scripts/gpu_free.sh` |
-| **Lanzar o reanudar** (verifica la GPU, hace pull, dice desde dónde retoma, lanza en segundo plano y arranca el loop que commitea `resume/`) | `bash .claude/skills/entrenar-modelos/scripts/resume.sh 30_schipol38Mparams_wiki_fineweb.ipynb 30_schipol.log schipol` |
+| **Lanzar o reanudar** (verifica la GPU, hace pull, dice desde dónde retoma, lanza en segundo plano y arranca el loop que commitea `resume/`) | `bash .claude/skills/entrenar-modelos/scripts/resume.sh 30_biscay38Mparams_wiki_fineweb.ipynb 30_biscay.log biscay` |
 | Unir shards de pesos (benchmark, inferencia) | `python .claude/skills/entrenar-modelos/scripts/merge_shards.py <carpeta> <prefijo> <salida.weights.h5>` |
 | Pull / push | `scripts/fetch.sh` + `git rebase -q --autostash origin/main` / `scripts/push.sh` |
 
@@ -34,7 +34,7 @@ Script de lanzamiento: `scripts/run_notebook.sh`. Uso:
 
 ```bash
 # mejor: scripts/resume.sh (lo lanza igual, despegado). A mano, desde WSL en la raíz del repo:
-nohup setsid bash .claude/skills/entrenar-modelos/scripts/run_notebook.sh 30_schipol38Mparams_wiki_fineweb.ipynb 30_schipol.log >/dev/null 2>&1 &
+nohup setsid bash .claude/skills/entrenar-modelos/scripts/run_notebook.sh 30_biscay38Mparams_wiki_fineweb.ipynb 30_biscay.log >/dev/null 2>&1 &
 ```
 
 - Corre papermill en `notebooks/nlp/` con el notebook como entrada y salida. Escribe en `notebooks/nlp/<log>` y agrega al final `=== END <notebook> rc=<código> <hora>`.
@@ -48,10 +48,10 @@ nohup setsid bash .claude/skills/entrenar-modelos/scripts/run_notebook.sh 30_sch
 | Situación | Qué hacer |
 |---|---|
 | Corte en el mismo PC (hay `checkpoints/<modelo>/backup/`) | Volver a correr el mismo comando, sin parámetros. `BackupAndRestore` retoma con el estado del optimizador. |
-| Otro PC o sin backup, **Schipol en adelante** | `git pull` y el mismo comando, sin parámetros. El notebook ve `checkpoints/<modelo>/resume/progress.json`, une los shards `*_last_noopt.partN.h5`, reusa `tokenizer.json`, pone el LR coseno en el step correcto y sigue desde el tramo siguiente. |
+| Otro PC o sin backup, **Biscay v1 en adelante** | `git pull` y el mismo comando, sin parámetros. El notebook ve `checkpoints/<modelo>/resume/progress.json`, une los shards `*_last_noopt.partN.h5`, reusa `tokenizer.json`, pone el LR coseno en el step correcto y sigue desde el tramo siguiente. |
 | Florianópolis v3/v5, a mano | `-p RESUME_WEIGHTS checkpoints/<m>/<m>_best.weights.h5 -p INITIAL_EPOCH <n>` |
 
-**Diseño de Schipol** (notebook 30):
+**Diseño de Biscay v1** (notebook 30):
 - Cada epoch se parte en `SUBEPOCHS=4` tramos de ~40 min. Cada tramo valida, guarda el best y escribe el punto de reanudación portable.
 - `INITIAL_EPOCH` cuenta **tramos**, no epochs.
 - Los pesos de 38M params (~150 MB) pasan el límite de 100 MB de GitHub, así que se guardan **en shards de <90 MB** (`save_sharded_noopt` / `merge_shards` del notebook), en float32 exacto y sin optimizador.
@@ -78,7 +78,7 @@ nohup setsid bash .claude/skills/entrenar-modelos/scripts/run_notebook.sh 30_sch
 ## 5. Después de entrenar: benchmark y web
 
 1. **Agregar el modelo a `MODELS`** en `notebooks/nlp/29_benchmarks.ipynb`. Para los BPE: `bpe_model(id, título, carpeta, stem, chars, embed_dim, ff, full_emb=True, version=, num_layers=)`.
-   - Si los pesos están en shards, unirlos antes. Ojo: `bpe_model` asume 8 heads; Schipol usa 10, así que hay que agregar ese parámetro.
+   - Si los pesos están en shards, unirlos antes. Ojo: `bpe_model` asume 8 heads; Biscay v1 usa 10, así que hay que agregar ese parámetro.
 2. **Correr el benchmark en GPU** con `run_notebook.sh 29_benchmarks.ipynb 29.log`, que tarda ~10 min.
    - Actualiza `web/site/benchmarks.json`.
    - Métricas: WikiText-103 test en bits/byte, BLiMP y LAMBADA.
@@ -106,7 +106,7 @@ nohup setsid bash .claude/skills/entrenar-modelos/scripts/run_notebook.sh 30_sch
 - **`progress.json` se escribe al final y de forma atómica**: si existe, los shards de ese tramo están completos. No copiar shards sueltos sin su `progress.json`.
 - **El step del LR al retomar** es `chunks_done × STEPS_PER_CHUNK`, y depende del tamaño del dataset: no cambiar `MAX_CHARS`, `FINEWEB_CHARS` ni `BATCH_SIZE` a mitad de un entrenamiento. El tokenizador sí se reusa solo.
 - **`EarlyStopping` reinicia su paciencia al retomar**, y el "best" se protege con `initial_value_threshold` desde `progress.json`.
-- **GitHub avisa sobre archivos >50 MB y rechaza >100 MB.** Los shards son de <90 MB; cada punto de control de Schipol suma ~150 MB al historial del repo, así que se commitea cada ~40 min y no más seguido.
+- **GitHub avisa sobre archivos >50 MB y rechaza >100 MB.** Los shards son de <90 MB; cada punto de control de Biscay v1 suma ~150 MB al historial del repo, así que se commitea cada ~40 min y no más seguido.
 - **Los finales de línea de los `.sh` tienen que ser LF** (`.gitattributes`). Con CRLF, bash en WSL falla con `$'\r': command not found`.
 - **Mientras se entrena no correr el benchmark (29) ni otra cosa con TF**: compiten por los ~5 GB de VRAM y alguno cae con `ResourceExhaustedError`.
 - **Batería:** con la GPU entrenando, se descarga ~2.5 %/min. Al nivel crítico Windows hiberna, y al despertar el entrenamiento suele seguir (AGENTS.md).

@@ -135,7 +135,7 @@ def pick(d, stem):
         if f.exists():
             return f
     parts = sorted(d.glob(f'{stem}_noopt.part*.h5'), key=lambda q: int(q.name.split('.part')[1].split('.')[0]))
-    if parts:   # pesos partidos en shards < 50 MB (Schipol): se unen en un .h5 temporal
+    if parts:   # pesos partidos en shards < 50 MB (Biscay v1): se unen en un .h5 temporal
         import h5py
         out = pathlib.Path(tempfile.gettempdir()) / f'{stem}_merged.weights.h5'
         with h5py.File(out, 'w') as g:
@@ -201,7 +201,7 @@ def specs():
                          ('florianopolis_v4', 'Florianópolis v4', dict(embed_dim=360, ff=1080, full_emb=True)),
                          ('florianopolis_v5', 'Florianópolis v5', dict(embed_dim=448, ff=1344, n_layers=8, full_emb=True)),
                          ('florianopolis_v5_es', 'Florianópolis v5-ES', dict(embed_dim=448, ff=1344, n_layers=8, full_emb=True)),
-                         ('schipol', 'Schipol', dict(embed_dim=640, ff=1920, heads=10, n_layers=8, full_emb=True))]:
+                         ('biscay', 'Biscay v1', dict(embed_dim=640, ff=1920, heads=10, n_layers=8, full_emb=True))]:
         w = pick(CKPT / d, f'{d}_best')
         tok = CKPT / d / 'tokenizer.json'
         if w and tok.exists():

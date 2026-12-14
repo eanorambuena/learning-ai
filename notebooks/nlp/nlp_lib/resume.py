@@ -1,4 +1,4 @@
-"""Reanudación exacta para los modelos nuevos (desde Florianópolis v5-ES / Schipol v2).
+"""Reanudación exacta para los modelos nuevos (desde Florianópolis v5-ES / Biscay v2).
 
 Idea:
 - Un "tramo" de Keras = CHUNK_STEPS steps (1000 para todos los modelos). BackupAndRestore guarda

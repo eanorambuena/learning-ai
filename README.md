@@ -130,7 +130,7 @@ make run file=basics/01_perceptron_mse.py
 - Santiago (2.8M) está **23×** más lejos de Transformer Base (65M) que de una RNN simple
 - Ezeiza (9.1M) es **7×** más cerca de Transformer Base que Santiago
 - Florianópolis v5 (19.8M) está al **30%** del camino a Transformer Base
-- Schipol (38M, en entrenamiento) lo pone al **~60%**
+- Biscay v1 (38M, en entrenamiento) lo pone al **~60%**
 
 ## Memory bottleneck
 
@@ -152,7 +152,21 @@ RTX 3060 (6 GB VRAM) con NVIDIA driver 555.97, CUDA 12.5.
 
 **Problema conocido:** `WARMUP_STEPS` + post-norm con 6+ capas causa estancamiento. Pre-norm + `clipnorm` + LR constante lo resuelve.
 
-## Roadmap: De MicroLM a Transformer Base (Eindhoven)
+## Nombres de las familias de modelos
+
+Cada familia nueva toma el **siguiente nombre de esta lista**, en orden (no se inventan ni se saltan nombres). Se escriben como en su idioma original (Schiphol, no "Schipol").
+
+| # | Familia | Estado |
+|---|---|---|
+| 1 | Santiago | entrenado |
+| 2 | Ezeiza | entrenado |
+| 3 | Florianópolis | entrenado (v1–v5, v5-ES) |
+| 4 | Biscay | v1 entrenado (antes "Schipol"); v2 con *annealing* |
+| 5 | Schiphol | planeado: Transformer Base (~63M) |
+| 6 | Eindhoven | futuro |
+| 7 | Maastricht | futuro |
+
+## Roadmap: De MicroLM a Transformer Base (Schiphol)
 
 Nombres de aeropuertos/ciudades que marcan el avance geográfico hacia el paper "Attention Is All You Need" (65M params).
 
@@ -178,7 +192,7 @@ Nombres de aeropuertos/ciudades que marcan el avance geográfico hacia el paper 
 | **27_florianopolis6M_200Mchars** (BPE bytes, vocab 8192) | **~6.0M** | **320** | **6** | **640** | **8** | **256** | **64** | **200M** | — |
 ### Fase 2: Florianópolis (BPE a nivel de bytes, vocab 8192, contexto 256)
 
-Primer salto a subpalabras: ya no hay `<unk>` y la métrica pasa a bits por byte. **v5 es el último Florianópolis**: cierra la familia en el tamaño que el roadmap original le daba a Schipol.
+Primer salto a subpalabras: ya no hay `<unk>` y la métrica pasa a bits por byte. **v5 es el último Florianópolis**: cierra la familia en el tamaño que el roadmap original le daba a Biscay.
 
 | Versión | Notebook | Params | Dim | Layers | FF | Heads | Batch | Chars | Resultado |
 |---------|----------|--------|-----|--------|-----|-------|-------|-------|-----------|
@@ -190,13 +204,13 @@ Primer salto a subpalabras: ya no hay `<unk>` y la métrica pasa a bits por byte
 
 ### Fase 3: SLMs (en curso)
 
-Mismo esqueleto que Florianópolis v5 (BPE 8192, contexto 256, pre-norm, tabla de embedding a dim completa, weight tying, AdamW, coseno, bf16), escalando hacia el Transformer Base. Solo inglés. Tokens según Chinchilla (~20 por parámetro); WikiText-103 da ~120M tokens por epoch, así que desde Schipol se suma **FineWeb-Edu** al train (mezclado al azar a nivel de ventana). La validación sigue siendo el último 10% de WikiText-103: el bits/byte se compara directo con Florianópolis.
+Mismo esqueleto que Florianópolis v5 (BPE 8192, contexto 256, pre-norm, tabla de embedding a dim completa, weight tying, AdamW, coseno, bf16), escalando hacia el Transformer Base. Solo inglés. Tokens según Chinchilla (~20 por parámetro); WikiText-103 da ~120M tokens por epoch, así que desde Biscay v1 se suma **FineWeb-Edu** al train (mezclado al azar a nivel de ventana). La validación sigue siendo el último 10% de WikiText-103: el bits/byte se compara directo con Florianópolis.
 
 | Modelo | Notebook | Params | Dim | Layers | FF | Heads | Window | Batch | Datos de train | Tokens (Chinchilla) | Estado |
 |--------|----------|--------|-----|--------|-----|-------|--------|-------|----------------|---------------------|--------|
-| **Schipol** | 30_schipol38Mparams_wiki_fineweb | **~38M** | **640** | **8** | **1920** | **10** | 256 | 32 | WikiText-103 (90%) + ~1.2B chars de FineWeb-Edu ≈ 385M tokens/epoch × 2 | ~770M (~20/param) | en entrenamiento |
-| **Schipol v2** | — | ~38M | 640 | 8 | 1920 | 10 | 256 | 32 | igual que Schipol | ~770M | planeado: arquitectura moderna (RoPE, SwiGLU, RMSNorm) a igual tamaño |
-| **Eindhoven** = Transformer Base | — | **~63M** (≈ 65M del paper) | **768** | **8** | **3072** | **12** | 256 | 16 | WikiText-103 + más FineWeb-Edu | ~1.3B | planeado |
+| **Biscay v1** | 30_biscay38Mparams_wiki_fineweb | **~38M** | **640** | **8** | **1920** | **10** | 256 | 32 | WikiText-103 (90%) + ~1.2B chars de FineWeb-Edu ≈ 385M tokens/epoch × 2 | ~770M (~20/param) | en entrenamiento |
+| **Biscay v2** | 31_biscay_v2_38Mparams_annealing | ~38M | 640 | 8 | 1920 | 10 | 256 | 32 | mismos datos que Biscay v1 (Wiki ×2 + ~2.4B chars de FineWeb-Edu ×1), 1 epoch con *annealing* de WikiText al final | ~867M | por entrenar |
+| **Schiphol** = Transformer Base | — | **~63M** (≈ 65M del paper) | **768** | **8** | **3072** | **12** | 256 | 16 | WikiText-103 + más FineWeb-Edu | ~1.3B | planeado |
 
 Pendiente para el benchmark (notebook 29): sumar modelos reales de referencia (Pythia-31M/70M, GPT-2 small) con las mismas pruebas. Un modelo bilingüe (español) iría aparte, con vocab ~16k y un benchmark en español.
 

@@ -13,6 +13,20 @@
 
 - Verificar con `git log --format='%an <%ae> | %cn <%ce>' -1` después de commitear.
 
+## Nombres de las familias de modelos
+
+Cada familia nueva toma el **siguiente nombre de esta lista**, en orden (no se inventan ni se saltan nombres). Se escriben como en su idioma original (Schiphol, no "Schipol").
+
+| # | Familia | Estado |
+|---|---|---|
+| 1 | Santiago | entrenado |
+| 2 | Ezeiza | entrenado |
+| 3 | Florianópolis | entrenado (v1–v5, v5-ES) |
+| 4 | Biscay | v1 entrenado (antes "Schipol"); v2 con *annealing* |
+| 5 | Schiphol | planeado: Transformer Base (~63M) |
+| 6 | Eindhoven | futuro |
+| 7 | Maastricht | futuro |
+
 ## Correr notebooks con papermill
 
 Los entrenamientos largos se corren con [papermill](https://papermill.readthedocs.io) (v2.7) con el entorno `tfenv` activo (GPU RTX 3060 en WSL2), no desde Jupyter.
@@ -46,7 +60,7 @@ tail -f X.log
 
 ### Reanudar un entrenamiento cortado
 
-**Modelos nuevos (desde Florianópolis v5-ES y Schipol v2): `nlp_lib/resume.py`.** Reanudación exacta, desde cualquier PC:
+**Modelos nuevos (desde Florianópolis v5-ES y Biscay v2): `nlp_lib/resume.py`.** Reanudación exacta, desde cualquier PC:
 
 - Un tramo de Keras = **1000 steps** en todos los modelos. Al final de cada tramo `BackupAndRestore` guarda pesos + AdamW + epoch en `checkpoints/<modelo>/backup`, y en segundo plano se sube troceado (shards < 100 MB) al GitHub Release `resume-<modelo>` (reemplaza al anterior: el repo no crece). Si una subida sigue en curso, se salta esa.
 - Al lanzar, se usa el checkpoint **más nuevo** entre el backup local y el del release. Basta volver a correr el mismo comando, en este u otro PC (con `gh` autenticado).
@@ -108,7 +122,7 @@ Bajar el brillo sin administrador: `(Get-WmiObject -Namespace root/WMI -Class Wm
 
 ### GPU pegada a 40 W con la pantalla apagada / bloqueada
 
-Con la pantalla apagada por inactividad (y la sesión bloqueada), la GPU queda limitada a **40 W de 80 W** aunque esté enchufada con el cargador de barril y en Turbo: `nvidia-smi --query-gpu=enforced.power.limit,power.draw,clocks.sm --format=csv` muestra `40.00 W` y el reloj en ~450 MHz (de 2100), con *SW Power Cap* activo. El entrenamiento va a menos de la mitad de velocidad (Schipol: 0.43 s/step en vez de 0.19).
+Con la pantalla apagada por inactividad (y la sesión bloqueada), la GPU queda limitada a **40 W de 80 W** aunque esté enchufada con el cargador de barril y en Turbo: `nvidia-smi --query-gpu=enforced.power.limit,power.draw,clocks.sm --format=csv` muestra `40.00 W` y el reloj en ~450 MHz (de 2100), con *SW Power Cap* activo. El entrenamiento va a menos de la mitad de velocidad (Biscay v1: 0.43 s/step en vez de 0.19).
 
 - Al desbloquear y prender la pantalla sube al instante a ~69 W y ~1760 MHz.
 - **Solución**: que la pantalla nunca se apague por inactividad (no requiere administrador):

@@ -1,6 +1,6 @@
 """Une shards *.partN.h5 (pesos sin optimizador partidos por el límite de 100 MB de GitHub) en un solo .weights.h5.
 Uso: python merge_shards.py <carpeta> <prefijo> <salida.weights.h5>
-  p. ej. python merge_shards.py notebooks/nlp/checkpoints/schipol schipol_best_noopt /tmp/schipol_best_noopt.weights.h5
+  p. ej. python merge_shards.py notebooks/nlp/checkpoints/biscay biscay_best_noopt /tmp/biscay_best_noopt.weights.h5
 Recuerda: en Keras 3 llamar al modelo una vez (model(np.zeros((1, W), np.int32))) ANTES de model.load_weights(salida)."""
 import os, sys, h5py
 d, prefix, out = sys.argv[1:4]

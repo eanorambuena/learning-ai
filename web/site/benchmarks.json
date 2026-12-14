@@ -244,26 +244,6 @@
    "lambada_ppl": 78199.26192
   },
   {
-   "id": "andes_v3",
-   "title": "Andes v3",
-   "kind": "word",
-   "family": "Andes",
-   "version": 3,
-   "params": 2761716,
-   "window": 32,
-   "train_chars": 20000000.0,
-   "test_word_ppl": 179.43696,
-   "test_acc": 0.21627,
-   "test_coverage": 0.8301,
-   "fineweb_acc": 0.15304,
-   "fineweb_word_ppl": 411.25282,
-   "fineweb_coverage": 0.81444,
-   "blimp_covered": 0.58674,
-   "lambada_acc": 0.00078,
-   "lambada_acc_covered": 0.0019,
-   "lambada_ppl": 49702.38087
-  },
-  {
    "id": "mini_23_v3",
    "title": "Santiago v5 (23_v3 mini transformer)",
    "kind": "word",
@@ -302,6 +282,26 @@
    "lambada_acc": 0.00097,
    "lambada_acc_covered": 0.00237,
    "lambada_ppl": 44114.48769
+  },
+  {
+   "id": "andes_v3",
+   "title": "Andes v3",
+   "kind": "word",
+   "family": "Andes",
+   "version": 3,
+   "params": 2761716,
+   "window": 32,
+   "train_chars": 20000000.0,
+   "test_word_ppl": 179.43696,
+   "test_acc": 0.21627,
+   "test_coverage": 0.8301,
+   "fineweb_acc": 0.15304,
+   "fineweb_word_ppl": 411.25282,
+   "fineweb_coverage": 0.81444,
+   "blimp_covered": 0.58674,
+   "lambada_acc": 0.00078,
+   "lambada_acc_covered": 0.0019,
+   "lambada_ppl": 49702.38087
   },
   {
    "id": "andes_v4",

@@ -59,14 +59,18 @@ class CausalSelfAttention(layers.Layer):
 
 
 class TransformerBlock(layers.Layer):
-    def __init__(self, embed_dim, num_heads=4, ff_dim=128, dropout_rate=0.1):
+    def __init__(self, embed_dim, num_heads=4, ff_dim=128, dropout_rate=0.1, post_norm=False):
         super().__init__()
+        self.post_norm = post_norm
         self.attention = CausalSelfAttention(embed_dim, num_heads, dropout_rate)
         self.norm1 = layers.LayerNormalization(epsilon=1e-6)
         self.norm2 = layers.LayerNormalization(epsilon=1e-6)
         self.ffn = keras.Sequential([layers.Dense(ff_dim, activation='relu'), layers.Dense(embed_dim), layers.Dropout(dropout_rate)])
 
     def call(self, x):
+        if self.post_norm:   # Santiago v5 (23_v3): Add & Norm después de cada subcapa
+            x = self.norm1(x + self.attention(x))
+            return self.norm2(x + self.ffn(x))
         x = x + self.attention(self.norm1(x))
         return x + self.ffn(self.norm2(x))
 
@@ -115,12 +119,12 @@ class MiniTransformer(keras.Model):
 
 
 class SantiagoTransformer(keras.Model):
-    def __init__(self, vocab_size, embed_dim=128, seq_len=32, num_heads=4, num_layers=4, ff_dim=128):
+    def __init__(self, vocab_size, embed_dim=128, seq_len=32, num_heads=4, num_layers=4, ff_dim=128, post_norm=False):
         super().__init__(name='santiago')
         self.seq_len = seq_len
         self.embedding = layers.Embedding(vocab_size, embed_dim)
         self.pos_encoding = positional_encoding(seq_len, embed_dim)
-        self.blocks = [TransformerBlock(embed_dim, num_heads, ff_dim) for _ in range(num_layers)]
+        self.blocks = [TransformerBlock(embed_dim, num_heads, ff_dim, post_norm=post_norm) for _ in range(num_layers)]
         self.out = layers.Dense(vocab_size)
 
     def call(self, inputs):
@@ -161,8 +165,8 @@ def build_mini(vocab_size, window, name, weights, emb_dim=128, embed_dim=320, he
     return m
 
 
-def build_santiago(vocab_size, weights):
-    m = SantiagoTransformer(vocab_size)
+def build_santiago(vocab_size, weights, **kw):
+    m = SantiagoTransformer(vocab_size, **kw)
     m(np.zeros((1, 32), dtype=np.int32))
     m.load_weights(str(weights))
     return m
@@ -182,6 +186,12 @@ def specs():
     out = []
     words = word_vocab()
     n = len(words)
+
+    w = ROOT / 'notebooks' / 'nlp' / '23_v3_final.weights.h5'   # Santiago v5 (23_v3): post-norm, 3 capas
+    if w.exists():
+        out.append(dict(id='santiago', title='Santiago v5', role='Haiku', tokens='words', window=32,
+                        fixed_window=True, unk=None, vocab=words,
+                        make=lambda w=w: build_santiago(n, w, num_layers=3, post_norm=True)))
 
     w = CKPT / '24_v4' / '24_v4_best.weights.h5'   # 24_v4 en float32 (ppl 67)
     if w.exists():

@@ -48,14 +48,14 @@ make run file=basics/01_perceptron_mse.py
 │   │   ├── 21_self_attention.ipynb
 │   │   ├── 21_v2_self_attention_window32.ipynb
 │   │   ├── 21_v3_self_attention_trainable.ipynb
-│   │   ├── 22_mini_transformer.ipynb
-│   │   ├── 22_v2_mini_transformer_moredata_trainable.ipynb
-│   │   ├── 23_mini_transformer_warmup_ls.ipynb
-│   │   ├── 23_v2_mini_transformer_v4.ipynb
-│   │   ├── 23_v3_mini_transformer_v4_teacherforcing.ipynb
-│   │   ├── 24_v2_santiago2.8Mparams_5Mchars_mini_transformer_colab.ipynb
-│   │   ├── 24_v3_santiago2.8Mparams_20Mchars_mini_transformer_colab.ipynb
-│   │   ├── 24_v4_santiago2.8Mparams_20Mchars_mixedFP16.ipynb
+│   │   ├── 22_santiago_mini_transformer.ipynb
+│   │   ├── 22_v2_santiago_mini_transformer_moredata_trainable.ipynb
+│   │   ├── 23_santiago_mini_transformer_warmup_ls.ipynb
+│   │   ├── 23_v2_santiago_mini_transformer_v4.ipynb
+│   │   ├── 23_v3_santiago_mini_transformer_v4_teacherforcing.ipynb
+│   │   ├── 24_v2_andes2.8Mparams_5Mchars_mini_transformer_colab.ipynb
+│   │   ├── 24_v3_andes2.8Mparams_20Mchars_mini_transformer_colab.ipynb
+│   │   ├── 24_v4_andes2.8Mparams_20Mchars_mixedFP16.ipynb
 │   │   ├── 26_ezeiza9Mparams_50Mchars.ipynb
 │   │   ├── 26_v2_ezeiza9Mparams_50Mchars.ipynb
 │   │   ├── 26_v3_ezeiza6Mparams_50Mchars.ipynb
@@ -97,9 +97,9 @@ make run file=basics/01_perceptron_mse.py
 | 23_v2 | + Word2Vec v4 | ~8M | 128 | 5 | 3 SA+FFN | v4 | 50K | 0.171 |
 | 23_v3 | + Teacher Forcing + W32 | ~8M | 128 | 32 | 3 SA+FFN | v4 | 50K | **0.342** |
 | 24 | + 6L post-norm (stuck) | ~3.5M | 128 | 32 | 6 SA+FFN | v4 | 20M | 0.090 (no se reentrena) |
-| **24_v2** | **Santiago 5M (4L pre-norm)** | **2.8M** | **128** | **32** | **4 SA+FFN** | **v4** | **5M** | **0.372** |
-| **24_v3** | **Santiago 20M** | **2.8M** | **128** | **32** | **4 SA+FFN** | **v4** | **20M** | **~0.37** |
-| 24_v4 | Santiago 20M mixedFP16 | 2.8M | 128 | 32 | 4 SA+FFN | v4 | 20M | ppl 67.4 (fp16 → NaN; rehecho en float32) |
+| **24_v2** | **Andes 5M (4L pre-norm)** | **2.8M** | **128** | **32** | **4 SA+FFN** | **v4** | **5M** | **0.372** |
+| **24_v3** | **Andes 20M** | **2.8M** | **128** | **32** | **4 SA+FFN** | **v4** | **20M** | **~0.37** |
+| 24_v4 | Andes 20M mixedFP16 | 2.8M | 128 | 32 | 4 SA+FFN | v4 | 20M | ppl 67.4 (fp16 → NaN; rehecho en float32) |
 | **26_ezeiza** | **Ezeiza 9.1M** | **9.1M** | **320** | **64** | **6 SA+FFN** | **v4** | **50M** | **?** (running) |
 | **26_v2_ezeiza** | **Ezeiza v2 (split sin fuga, `<unk>`)** | **9.1M** | **320** | **64** | **6 SA+FFN** | **v4+unk** | **50M** | **?** (reporta perplexity) |
 | **26_v3_ezeiza** | **Ezeiza v3 (v2 + weight tying + cosine decay)** | **~6.2M** | **320** | **64** | **6 SA+FFN** | **v4+unk** | **50M** | **?** (reporta perplexity) |
@@ -113,7 +113,7 @@ make run file=basics/01_perceptron_mse.py
 3. **RNN + Bahdanau Attention** — 0.575 con solo 128 params entrenables
 4. **Teacher forcing rompe el plateau** — 0.171 (23_v2, last-token) → 0.342 (23_v3, teacher forcing + W32)
 5. **Post-norm + 6 capas sin clipnorm diverge** — accuracy plana en 0.09 desde epoch 1. Warmup no ayuda.
-6. **Post-norm sin warmup puede caer en el atajo de la palabra más común** — 23 y 24 (Santiago v1) quedaron prediciendo siempre "the"/"and" sin importar el contexto. Depende de la inicialización: 23 reentrenado con `SEED=1` volvió a caer, pero con `SEED=2` aprendió (test acc 0.180, ppl 238 en el test oficial con 69% de cobertura) y entra al benchmark (29). 23_v2 tiene la misma arquitectura y su corrida también aprendió. Santiago v1 (6 capas) no se reentrena ni entra al benchmark.
+6. **Post-norm sin warmup puede caer en el atajo de la palabra más común** — 23 y 24 (Andes v1) quedaron prediciendo siempre "the"/"and" sin importar el contexto. Depende de la inicialización: 23 reentrenado con `SEED=1` volvió a caer, pero con `SEED=2` aprendió (test acc 0.180, ppl 238 en el test oficial con 69% de cobertura) y entra al benchmark (29). 23_v2 tiene la misma arquitectura y su corrida también aprendió. Andes v1 (6 capas) no se reentrena ni entra al benchmark.
 7. **Pre-norm + clipnorm destraba profundidad** — 24_v2 con 4 capas pre-norm + Adam(clipnorm=1.0) mejora estable sin warmup.
 8. **LR constante > warmup para modelos chicos** — warmup fue contraproducente con 128-dim y 6 capas. LR constante (0.001) funciona mejor.
 9. **v4 embeddings** — wikitext-103 con vocab 9K, dim 128, sin filtro `len>1`. Word2VecLoader soporta multi-versión.
@@ -122,13 +122,13 @@ make run file=basics/01_perceptron_mse.py
 12. **mixed_float16 en modelos <10M params causa NaN** — ReLU + -1e9 en float16 → inf + (-inf) = NaN. LossScaleOptimizer no puede rescatar forward pass corrupto. float32 es más simple y cabe en 6GB.
 13. **LossScaleOptimizer manual = kernel crash** — TF 2.20+ auto-wrap con mixed_float16. Hacerlo manual duplica el wrapper y silencia el crash.
 14. **Cache en disco (/tmp) con .cache() reduce I/O** — datasets de 50M chars con shuffle+batch se benefician de cachear el pipeline preprocesado. **Ojo:** `.shuffle().batch().cache()` congela el orden de la primera epoch; el cache va antes del shuffle.
-15. **Más datos > más parámetros (hasta saturación)** — Santiago 5M→20M chars subió accuracy de ~0.25 a ~0.37 con mismos 2.8M params. El límite de saturación está en ~10-15× los params en chars.
+15. **Más datos > más parámetros (hasta saturación)** — Andes 5M→20M chars subió accuracy de ~0.25 a ~0.37 con mismos 2.8M params. El límite de saturación está en ~10-15× los params en chars.
 16. **Depth Delusion: width > depth** — Para ~8M params, 6L×320d supera a 8L×256d. El gradiente se desvanece en capas profundas con poca dimensión.
 
 ## Proximidad a Transformer Base
 
-- Santiago (2.8M) está **23×** más lejos de Transformer Base (65M) que de una RNN simple
-- Ezeiza (9.1M) es **7×** más cerca de Transformer Base que Santiago
+- Andes (2.8M) está **23×** más lejos de Transformer Base (65M) que de una RNN simple
+- Ezeiza (9.1M) es **7×** más cerca de Transformer Base que Andes
 - Florianópolis v5 (19.8M) está al **30%** del camino a Transformer Base
 - Biscay v1 (38M, en entrenamiento) lo pone al **~60%**
 
@@ -158,13 +158,14 @@ Cada familia nueva toma el **siguiente nombre de esta lista**, en orden (no se i
 
 | # | Familia | Estado |
 |---|---|---|
-| 1 | Santiago | entrenado |
-| 2 | Ezeiza | entrenado |
-| 3 | Florianópolis | entrenado (v1–v5, v5-ES) |
-| 4 | Biscay | v1 entrenado (antes "Schipol"); v2 con *annealing* |
-| 5 | Schiphol | planeado: Transformer Base (~63M) |
-| 6 | Eindhoven | futuro |
-| 7 | Maastricht | futuro |
+| 1 | Santiago | entrenado: mini transformers (22–23_v3, v1–v5) |
+| 2 | Andes | entrenado (v1–v4; antes "Santiago") |
+| 3 | Ezeiza | entrenado |
+| 4 | Florianópolis | entrenado (v1–v5, v5-ES) |
+| 5 | Biscay | v1 entrenado (antes "Schipol"); v2 con *annealing* |
+| 6 | Schiphol | planeado: Transformer Base (~63M) |
+| 7 | Eindhoven | futuro |
+| 8 | Maastricht | futuro |
 
 ## Roadmap: De MicroLM a Transformer Base (Schiphol)
 
@@ -184,9 +185,9 @@ Nombres de aeropuertos/ciudades que marcan el avance geográfico hacia el paper 
 
 | Notebook | Params | Dim | Layers | FF | Heads | Window | Batch | Chars | Tiempo |
 |----------|--------|-----|--------|-----|-------|--------|-------|-------|--------|
-| 24_v2_santiago2.8M_5Mchars | 2.8M | 128 | 4 | 128 | 4 | 32 | 128 | 5M | ~15 min |
-| 24_v3_santiago2.8M_20Mchars | 2.8M | 128 | 4 | 128 | 4 | 32 | 128 | 20M | ~1 h |
-| 24_v4_santiago2.8M_20Mchars_mixedFP16 | 2.8M | 128 | 4 | 128 | 4 | 32 | 128 | 20M | ppl 67.4 (float32; fp16 daba NaN) |
+| 24_v2_andes2.8M_5Mchars | 2.8M | 128 | 4 | 128 | 4 | 32 | 128 | 5M | ~15 min |
+| 24_v3_andes2.8M_20Mchars | 2.8M | 128 | 4 | 128 | 4 | 32 | 128 | 20M | ~1 h |
+| 24_v4_andes2.8M_20Mchars_mixedFP16 | 2.8M | 128 | 4 | 128 | 4 | 32 | 128 | 20M | ppl 67.4 (float32; fp16 daba NaN) |
 | **26_ezeiza9.1M_50Mchars** | **9.1M** | **320** | **6** | **640** | **8** | **64** | **64** | **50M** | **~3 h/epoch** |
 | 26_v3_ezeiza6M_50Mchars | ~6.2M | 320 | 6 | 640 | 8 | 64 | 64 | 50M | — |
 | **27_florianopolis6M_200Mchars** (BPE bytes, vocab 8192) | **~6.0M** | **320** | **6** | **640** | **8** | **256** | **64** | **200M** | — |

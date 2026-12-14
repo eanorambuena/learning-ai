@@ -1,4 +1,4 @@
-"""Exporta los mejores modelos (Santiago, Ezeiza, Florianópolis) a TF.js.
+"""Exporta los mejores modelos (Andes, Ezeiza, Florianópolis, Biscay) a TF.js.
 
 Uso:  python web/export_models.py [--out web/site/models] [--only ezeiza_v4 florianopolis]
 Requiere: tensorflow y tensorflowjs (solo se usa su converter).
@@ -185,7 +185,7 @@ def specs():
 
     w = CKPT / '24_v4' / '24_v4_best.weights.h5'   # 24_v4 en float32 (ppl 67)
     if w.exists():
-        out.append(dict(id='santiago', title='Santiago v4', role='Haiku', tokens='words', window=32,
+        out.append(dict(id='andes', title='Andes v4', role='Haiku', tokens='words', window=32,
                         fixed_window=True, unk=None, vocab=words,
                         make=lambda w=w: build_santiago(n, w)))
 
@@ -221,7 +221,7 @@ def export(spec, out_dir, quantize=True):
     # Forma fija (1, W): con forma dinámica, TF.js daba otros logits. Los ids van alineados a la
     # izquierda y rellenos con 0 a la derecha; la máscara causal hace que el relleno no influya.
     # `n` = cuántos ids reales hay, y se devuelven los logits de la posición n-1.
-    # (Santiago se entrenó con relleno a la izquierda: la web le pasa la ventana llena y n = W.)
+    # (Andes se entrenó con relleno a la izquierda: la web le pasa la ventana llena y n = W.)
     class Wrapper(tf.Module):
         def __init__(self, m):
             super().__init__()

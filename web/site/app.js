@@ -93,7 +93,7 @@ function logitsFor(entry, ids) {
   let ctx = ids.slice(-W);
   if (ctx.length === 0) ctx = [0];
   let n = ctx.length;
-  // Santiago: relleno a la izquierda (como se entrenó). Los demás: a la derecha + posición n.
+  // Andes: relleno a la izquierda (como se entrenó). Los demás: a la derecha + posición n.
   if (meta.fixed_window) { ctx = Array(W - n).fill(0).concat(ctx); n = W; }
   else ctx = ctx.concat(Array(W - n).fill(0));
   return tf.tidy(() => model.execute({ ids: tf.tensor2d([ctx], [1, W], 'int32'), n: tf.scalar(n, 'int32') }).dataSync());
@@ -163,8 +163,8 @@ async function run() {
 
 // ---------- gráficos de benchmarks ----------
 const FAMILIES = [  // [nombre, clase de color]: orden fijo, del más antiguo al más nuevo
-  ['Word2Vec', 's1'], ['RNN', 's2'], ['Self-attention', 's3'], ['Mini transformer', 's4'],
-  ['Santiago', 's5'], ['Ezeiza', 's6'], ['Florianópolis', 's7'], ['Biscay', 's8'],
+  ['Word2Vec', 's1'], ['RNN', 's2'], ['Self-attention', 's3'], ['Santiago', 's4'],
+  ['Andes', 's5'], ['Ezeiza', 's6'], ['Florianópolis', 's7'], ['Biscay', 's8'],
 ];
 // forma por familia (segunda codificación además del color), trazos relativos al centro
 const SHAPES = [
@@ -329,7 +329,7 @@ function roadmapChart(box, models) {
   // etiqueta = familia (el modelo exacto va en el tooltip y la tabla); posición fija por familia para que no choquen
   const LABEL_POS = {
     'Word2Vec': [11, 4, 'start'], 'RNN': [11, 16, 'start'], 'Self-attention': [-11, -6, 'end'],
-    'Mini transformer': [11, 12, 'start'], 'Santiago': [-11, 4, 'end'], 'Ezeiza': [11, 14, 'start'], 'Florianópolis': [-11, -6, 'end'], 'Biscay': [11, -6, 'start'],
+    'Santiago': [11, 12, 'start'], 'Andes': [-11, 4, 'end'], 'Ezeiza': [11, 14, 'start'], 'Florianópolis': [-11, -6, 'end'], 'Biscay': [11, -6, 'start'],
   };
   best.forEach(m => {
     const fi = FAMILIES.findIndex(([k]) => k === m.family);
@@ -363,7 +363,7 @@ function benchCharts(data) {
 
 // versiones sin pesos evaluables todavía: salen en la tabla con el motivo
 const PENDING = [
-  ['Santiago v1', 'no aprende: post-norm con 6 capas y LR 1e-3 sin warmup se queda prediciendo la palabra más común (val acc 0.09; Xiong et al. 2020). Santiago v2 lo corrigió con pre-norm y 4 capas; no se reentrena'],];
+  ['Andes v1', 'no aprende: post-norm con 6 capas y LR 1e-3 sin warmup se queda prediciendo la palabra más común (val acc 0.09; Xiong et al. 2020). Andes v2 lo corrigió con pre-norm y 4 capas; no se reentrena'],];
 
 async function benchmarks() {
   let data;

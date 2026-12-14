@@ -93,7 +93,7 @@ nohup setsid bash .claude/skills/entrenar-modelos/scripts/run_notebook.sh 30_bis
 - Los modelos Keras 3 subclasificados deben llamarse una vez (`model(np.zeros((1, W), np.int32))`) **antes** de `load_weights`. Si no, los pesos quedan aleatorios sin error.
 - `model.evaluate(..., return_dict=True)` para no depender del orden de las métricas.
 - **No juntar textos multilingües en un solo `str` de Python:** un carácter no-latino lo pasa a 4 bytes por char. Guardar listas de documentos y tokenizar con `encode_batch`.
-- bf16 (`mixed_bfloat16`) funciona; fp16 daba NaN en Santiago v4.
+- bf16 (`mixed_bfloat16`) funciona; fp16 daba NaN en Andes v4.
 - Si la GPU se calienta (>86 °C), se frena: ver AGENTS.md. `status.sh` muestra la temperatura y `clocks_throttle_reasons`: `0x20`/`0x40` = térmico; `0x4` = ahorro de energía en reposo, que es normal.
 
 ## 7. Detalles sutiles (fáciles de pasar por alto)

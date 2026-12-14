@@ -19,13 +19,14 @@ Cada familia nueva toma el **siguiente nombre de esta lista**, en orden (no se i
 
 | # | Familia | Estado |
 |---|---|---|
-| 1 | Santiago | entrenado |
-| 2 | Ezeiza | entrenado |
-| 3 | Florianópolis | entrenado (v1–v5, v5-ES) |
-| 4 | Biscay | v1 entrenado (antes "Schipol"); v2 con *annealing* |
-| 5 | Schiphol | planeado: Transformer Base (~63M) |
-| 6 | Eindhoven | futuro |
-| 7 | Maastricht | futuro |
+| 1 | Santiago | entrenado: mini transformers (22–23_v3, v1–v5) |
+| 2 | Andes | entrenado (v1–v4; antes "Santiago") |
+| 3 | Ezeiza | entrenado |
+| 4 | Florianópolis | entrenado (v1–v5, v5-ES) |
+| 5 | Biscay | v1 entrenado (antes "Schipol"); v2 con *annealing* |
+| 6 | Schiphol | planeado: Transformer Base (~63M) |
+| 7 | Eindhoven | futuro |
+| 8 | Maastricht | futuro |
 
 ## Correr notebooks con papermill
 
@@ -91,7 +92,7 @@ Trucos y problemas ya resueltos. Si se descubre otro, agregarlo acá.
 
 ### GPU: TensorFlow solo ve ~3.5 GB de los 6 GB
 
-- Bajo WSL2, el asignador por defecto de TF (BFC) crea la GPU con **3582 MB** aunque esté vacía (`Created device ... with 3582 MB memory` en el log) y se queda sin memoria al pasar ~3 GiB. Modelos chicos (Florianópolis v1/v2, Santiago) caben; **Florianópolis v5 (19.8M params) no**: falla con `ResourceExhaustedError` al empezar la epoch 1.
+- Bajo WSL2, el asignador por defecto de TF (BFC) crea la GPU con **3582 MB** aunque esté vacía (`Created device ... with 3582 MB memory` en el log) y se queda sin memoria al pasar ~3 GiB. Modelos chicos (Florianópolis v1/v2, Andes) caben; **Florianópolis v5 (19.8M params) no**: falla con `ResourceExhaustedError` al empezar la epoch 1.
 - **Solución**: usar el asignador asíncrono de CUDA, que sí llega a los 6 GB (probado: BFC 3.0 GiB máx., async 6 GiB):
 
   ```bash

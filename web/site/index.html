@@ -64,7 +64,7 @@
 <body>
 <main>
   <h1>Modelos de lenguaje caseros</h1>
-  <p class="sub">Transformers chicos entrenados desde cero en una RTX 3060 con WikiText. Corren en tu navegador con TensorFlow.js. Santiago es nuestro "Haiku", Ezeiza nuestro "Sonnet" y Florianópolis nuestro "Opus".</p>
+  <p class="sub">Transformers chicos entrenados desde cero en una RTX 3060 con WikiText. Corren en tu navegador con TensorFlow.js. Andes es nuestro "Haiku", Ezeiza nuestro "Sonnet" y Florianópolis nuestro "Opus".</p>
 
   <textarea id="prompt">The band released their first album in</textarea>
   <div class="chips">
@@ -109,18 +109,18 @@
     <h2>Lecciones</h2>
     <p class="sub">Lo que aprendimos cuando algo no funcionó.</p>
     <div class="card lesson">
-      <h3>¿Por qué Santiago v1 no aprende y Santiago v2 sí?</h3>
-      <p><b>Cómo aprende un modelo.</b> Santiago v1 es una cadena de 6 pasos (capas). La frase entra por el primero, cada paso la transforma un poco y el último adivina la palabra siguiente. Cuando se equivoca, el error viaja hacia atrás por toda la cadena y le dice a cada paso cuánto corregirse. Aprender es eso: miles de pequeñas correcciones.</p>
-      <p><b>El atajo tramposo.</b> Sin entender nada, decir siempre la palabra más común ("the", "of") acierta ~9 de cada 100 veces. Es como responder siempre "C" en una prueba de alternativas. Si el modelo cae en ese atajo al principio, le cuesta mucho salir. Santiago v1 quedó pegado ahí: val accuracy 0.09 durante todo el entrenamiento.</p>
+      <h3>¿Por qué Andes v1 no aprende y Andes v2 sí?</h3>
+      <p><b>Cómo aprende un modelo.</b> Andes v1 es una cadena de 6 pasos (capas). La frase entra por el primero, cada paso la transforma un poco y el último adivina la palabra siguiente. Cuando se equivoca, el error viaja hacia atrás por toda la cadena y le dice a cada paso cuánto corregirse. Aprender es eso: miles de pequeñas correcciones.</p>
+      <p><b>El atajo tramposo.</b> Sin entender nada, decir siempre la palabra más común ("the", "of") acierta ~9 de cada 100 veces. Es como responder siempre "C" en una prueba de alternativas. Si el modelo cae en ese atajo al principio, le cuesta mucho salir. Andes v1 quedó pegado ahí: val accuracy 0.09 durante todo el entrenamiento.</p>
       <p><b>Por qué v1 cae en el atajo.</b> Cada paso tiene un "regulador" (la normalización) que mantiene los números en un rango razonable. En v1 el regulador va <i>después</i> de cada paso (post-norm), así que las correcciones tienen que atravesar los 6 reguladores y llegan deformadas a las primeras capas, como en el teléfono roto. Además, v1 empieza con el acelerador a fondo (learning rate 1e-3 sin <i>warmup</i>, es decir, sin empezar con pasos chicos): correcciones grandes y deformadas, el modelo da tumbos y cae en el lugar más fácil.</p>
       <p><b>Qué cambió en v2.</b></p>
       <ol>
         <li><b>El regulador va antes de cada paso (pre-norm).</b> Así cada capa tiene, además, un camino directo por el que las correcciones viajan sin pasar por ningún regulador. Llegan limpias a todas las capas.</li>
         <li><b>4 pasos en vez de 6.</b> Una cadena más corta deforma menos y alcanzaba para esos datos.</li>
       </ol>
-      <p>Con eso v2 aprende de forma estable incluso sin <i>warmup</i>, y v3 y v4 heredaron el diseño. Es lo que describen Xiong et al. 2020 ("On Layer Normalization in the Transformer Architecture") y lo que usan GPT-2 y Llama. Por eso Santiago v1 no se reentrena: es el intento que motivó el cambio.</p>
+      <p>Con eso v2 aprende de forma estable incluso sin <i>warmup</i>, y v3 y v4 heredaron el diseño. Es lo que describen Xiong et al. 2020 ("On Layer Normalization in the Transformer Architecture") y lo que usan GPT-2 y Llama. Por eso Andes v1 no se reentrena: es el intento que motivó el cambio.</p>
       <p><b>¿Y el mini transformer 23?</b> Usa el mismo diseño frágil (post-norm, learning rate 1e-3 sin <i>warmup</i>; aunque se llama "warmup", el <i>scheduler</i> quedó desactivado), pero con solo 3 pasos. Con 3 pasos a veces aprende y a veces no: depende de cómo arranque al azar. Su primera corrida cayó en el atajo: daba lo mismo qué frase le pasaras, siempre respondía "the" (16%) y "and" (5%). Al reentrenarlo fijando la semilla, con la semilla 1 volvió a caer (siempre "the"), pero con la semilla 2 aprendió: sus predicciones dependen de la frase (tras "bank of england is located" dice "in" 40%, "on" 14%, "at" 12%). Esa corrida es la que está en la tabla de benchmarks.</p>
-      <p><b>23_v2 y los siguientes también aprenden.</b> 23_v2 tiene la misma arquitectura (solo cambia el vocabulario: Word2Vec v4, 9204 palabras), y su entrenamiento tampoco cayó en el atajo (tras "bank of england is located" dice "in" 41% y "on" 21%). 23_v3, Santiago v2 en adelante, Ezeiza y Florianópolis también aprenden. El único que queda fuera es Santiago v1, que con 6 pasos no salió del atajo.</p>
+      <p><b>23_v2 y los siguientes también aprenden.</b> 23_v2 tiene la misma arquitectura (solo cambia el vocabulario: Word2Vec v4, 9204 palabras), y su entrenamiento tampoco cayó en el atajo (tras "bank of england is located" dice "in" 41% y "on" 21%). 23_v3, Andes v2 en adelante, Ezeiza y Florianópolis también aprenden. El único que queda fuera es Andes v1, que con 6 pasos no salió del atajo.</p>
     </div>
     <div class="card lesson">
       <h3>¿Por qué Florianópolis v5 supera a v4 con el mismo cómputo?</h3>
@@ -150,7 +150,7 @@
       <tr><td><a href="https://arxiv.org/abs/2001.08361">Kaplan et al. 2020</a></td><td>LR automático de v5</td></tr>
       <tr><td><a href="https://arxiv.org/abs/2203.15556">Hoffmann et al. 2022</a> (Chinchilla)</td><td>tamaño de v5 (~20 tokens por parámetro)</td></tr>
       <tr><td><a href="https://arxiv.org/abs/2305.16264">Muennighoff et al. 2023</a></td><td>repetir datos hasta ~4 epochs (v5)</td></tr>
-      <tr><td><a href="https://arxiv.org/abs/1710.03740">Micikevicius et al. 2018</a> · <a href="https://arxiv.org/abs/1905.12322">Kalamkar et al. 2019</a></td><td>fp16 (NaN en Santiago v4); bf16 (v5)</td></tr>
+      <tr><td><a href="https://arxiv.org/abs/1710.03740">Micikevicius et al. 2018</a> · <a href="https://arxiv.org/abs/1905.12322">Kalamkar et al. 2019</a></td><td>fp16 (NaN en Andes v4); bf16 (v5)</td></tr>
       <tr><td><a href="https://arxiv.org/abs/2601.20994">The Depth Delusion, 2026</a></td><td>ancho &gt; profundidad (Ezeiza)</td></tr>
       <tr><td><a href="https://arxiv.org/abs/1609.07843">Merity et al. 2017</a> · <a href="https://arxiv.org/abs/1606.06031">Paperno et al. 2016</a> · <a href="https://arxiv.org/abs/1912.00582">Warstadt et al. 2020</a></td><td>WikiText-103, LAMBADA, BLiMP (datos y benchmarks)</td></tr>
     </table></div>

@@ -44,7 +44,7 @@ Lo que ya construiste a mano (backprop, RNN, atención, transformer) es justamen
 - [x] **Fundamentos** (`basics/01–11`): perceptrón, gradient descent, redes mono/bi/N capas, XOR en PyTorch/TF/Keras/sklearn, one-hot.
 - [x] **Embeddings** (`myWord2Vec/11–15_v4`): Word2Vec, negative sampling, WikiText-103.
 - [x] **Secuencias y atención** (`nlp/16–23_v3`): RNN, gradient clipping, Bahdanau, self-attention, mini transformers, teacher forcing.
-- [x] **MicroLMs** (`nlp/24–26`): Santiago y Ezeiza; pre-norm, fuga de datos, `<unk>`, weight tying, coseno.
+- [x] **MicroLMs** (`nlp/24–26`): Andes y Ezeiza; pre-norm, fuga de datos, `<unk>`, weight tying, coseno.
 - [x] **Florianópolis** (`nlp/27–29`): BPE a nivel de bytes, bits por byte, scaling (Chinchilla, Muennighoff), AdamW, bf16, benchmarks y web.
 
 ## En curso

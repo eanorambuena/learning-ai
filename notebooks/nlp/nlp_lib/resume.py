@@ -191,19 +191,141 @@ class ReleaseSync:
             shutil.rmtree(stage, ignore_errors=True)
 
 
-def make_callbacks(keras, name, backup_dir, sync=True):
-    """BackupAndRestore (cada tramo) + subida al release. Devuelve (callbacks, release_sync, epoch_inicial)."""
+# --- training.lock.json: estado de cada entrenamiento, en el repo, para coordinar PCs ----------------
+# Se escribe y se commitea (solo ese archivo) en momentos clave: al lanzar (en curso) y al terminar
+# model.fit (terminado, o pausado si se cortó antes con STOP_AT_CHUNK). Si el proceso se mata o se cae,
+# Keras no avisa: se marca a mano con `python -m nlp_lib.resume pausar|fallido|terminado <modelo>`.
+# En cada tramo solo se actualiza la copia local (sin commit): serían ~100 commits por corrida.
+LOCK_FILE = 'training.lock.json'   # relativo a notebooks/nlp (desde donde se corre papermill)
+
+
+def _git(*args):
+    """git con la identidad del usuario y, si hay gh autenticado, gh como credencial (como push.sh:
+    en algunos PCs el SSH falla, así que se usa HTTPS)."""
+    cfg = ['-c', 'safe.directory=*', '-c', 'user.name=Emmanuel Norambuena', '-c', 'user.email=eanorambuena@uc.cl']
+    if shutil.which('gh') and _gh('auth', 'status', check=False).returncode == 0:
+        cfg += ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential']
+    return subprocess.run(['git', *cfg, *args], capture_output=True, text=True)
+
+
+def _remote_https():
+    url = _git('remote', 'get-url', 'origin').stdout.strip()
+    return url.replace('git@github.com:', 'https://github.com/') if url.startswith('git@') else url
+
+
+def _sync_from_remote():
+    """Trae main del remoto si avanza en fast-forward (para leer el lock de otros PCs). Si no se puede
+    (árbol sucio que choca, sin red), se sigue con el lock local."""
+    _git('pull', '--ff-only', '-q', _remote_https(), 'main')
+
+
+def read_lock(path=LOCK_FILE):
+    try:
+        return json.load(open(path, encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+
+
+def update_lock(name, estado, push=True, path=LOCK_FILE, **fields):
+    """Actualiza la entrada de `name` en training.lock.json y la commitea + pushea (best effort:
+    si falla, queda modificado localmente y sale con el próximo push manual)."""
+    import datetime, socket
+    if push:
+        _sync_from_remote()
+    lock = read_lock(path)
+    entry = lock.get(name, {})
+    entry.update(fields, estado=estado, release=f'resume-{name}', pc=socket.gethostname(),
+                 fecha=datetime.datetime.now().astimezone().isoformat(timespec='seconds'))
+    lock[name] = entry
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(dict(sorted(lock.items())), f, ensure_ascii=False, indent=2); f.write('\n')
+    if not push:
+        return entry
+    tramo = entry.get('ultimo_tramo')
+    msg = (f'chore(lock): {name} {estado}' + (f' (tramo {tramo}/{entry.get("total_tramos", "?")})' if tramo is not None else '')
+           + '\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
+           '\nClaude-Session: https://claude.ai/code/session_01CpAuys3P3j3LMX59u973f9')
+    _git('add', path)
+    r = _git('commit', '-q', '-m', msg, '--', path)   # solo el lock: el resto del árbol (notebook en curso) no se toca
+    if r.returncode == 0:
+        p = _git('push', '-q', _remote_https(), 'HEAD:main')
+        print(f'[lock] {name}: {estado}' + ('' if p.returncode == 0 else f' (sin push: {p.stderr.strip()[:200]})'), flush=True)
+    return entry
+
+
+def check_lock(name, path=LOCK_FILE):
+    """Avisa si el lock dice que este modelo está entrenando en OTRO PC (no bloquea: puede estar viejo)."""
+    import socket
+    _sync_from_remote()
+    e = read_lock(path).get(name)
+    if e and e.get('estado') == 'en curso' and e.get('pc') != socket.gethostname():
+        print('\n' + '!' * 70 + f'\n[lock] {name} figura EN CURSO en {e["pc"]} desde {e["fecha"]} (tramo {e.get("ultimo_tramo")}).'
+              '\nSi de verdad sigue corriendo allá, detén este: entrenarían dos PCs lo mismo.\n' + '!' * 70 + '\n', flush=True)
+    return e
+
+
+def make_callbacks(keras, name, backup_dir, sync=True, total=None):
+    """BackupAndRestore (cada tramo) + subida al release + training.lock.json.
+    `total` = tramos de la corrida completa (TOTAL_CHUNKS): distingue 'terminado' de 'pausado'
+    cuando se corta antes con STOP_AT_CHUNK. Devuelve (callbacks, release_sync, epoch_inicial)."""
     rs = ReleaseSync(name, backup_dir, enabled=sync)
     if sync:
+        check_lock(name)
         rs.download_into_backup()
     meta = os.path.join(backup_dir, 'training_metadata.json')
     start = json.load(open(meta))['epoch'] if os.path.exists(meta) else 0
 
     class _Upload(keras.callbacks.Callback):
+        _done = start
+        def on_train_begin(self, logs=None):
+            self._total = total or self.params.get('epochs')
+            if sync:
+                update_lock(name, 'en curso', ultimo_tramo=start, total_tramos=self._total)
         def on_epoch_end(self, epoch, logs=None):
+            self._done = epoch + 1
             rs.after_backup(epoch + 1)
+            if sync:   # solo local, sin commit: si se corta a la fuerza, `pausar` lo commitea con el tramo real
+                update_lock(name, 'en curso', push=False, ultimo_tramo=epoch + 1,
+                            ultimo_subido=rs.last_uploaded_epoch)
+        def on_train_end(self, logs=None):
+            if sync:
+                rs.wait()   # que la última subida termine antes de declarar el estado
+                fin = self._done >= self._total
+                update_lock(name, 'terminado' if fin else 'pausado', ultimo_tramo=self._done,
+                            ultimo_subido=rs.last_uploaded_epoch)
 
     cbs = [keras.callbacks.BackupAndRestore(backup_dir, save_freq='epoch', delete_checkpoint=False,
                                             double_checkpoint=True),
            _Upload()]   # después de BackupAndRestore: sube lo recién guardado
     return cbs, rs, start
+
+
+def _release_epoch(name):
+    """Tramo del checkpoint completo en el release (su meta.json), o None."""
+    stage = tempfile.mkdtemp(prefix=f'{name}_meta_')
+    try:
+        if _gh('release', 'download', f'resume-{name}', '-p', 'meta.json', '-D', stage, check=False).returncode:
+            return None
+        return json.load(open(os.path.join(stage, 'meta.json')))['epoch']
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+
+
+if __name__ == '__main__':
+    # Desde notebooks/nlp:  python -m nlp_lib.resume pausado|fallido|terminado|en_curso <modelo> [nota]
+    #                       python -m nlp_lib.resume ver
+    import sys
+    args = sys.argv[1:]
+    if not args or args[0] == 'ver':
+        for k, v in read_lock().items():
+            print(f'{k:22s} {v.get("estado", "?"):10s} tramo {v.get("ultimo_tramo")}/{v.get("total_tramos")} '
+                  f'(subido {v.get("ultimo_subido")}) en {v.get("pc")} · {v.get("fecha")}'
+                  + (f' · {v["nota"]}' if v.get('nota') else ''))
+        sys.exit(0)
+    estado, name = args[0].replace('_', ' '), args[1]
+    assert estado in ('pausado', 'fallido', 'terminado', 'en curso'), estado
+    sub = _release_epoch(name)
+    extra = dict(ultimo_subido=sub, ultimo_tramo=sub) if sub is not None else {}
+    if len(args) > 2:
+        extra['nota'] = ' '.join(args[2:])
+    print(update_lock(name, estado, **extra))

@@ -73,6 +73,19 @@ tail -f X.log
 - Probado en CPU (corte a mitad de tramo, otro PC sin backup, PC con backup viejo): pesos finales idénticos a la corrida sin corte (diferencia 0.0).
 - El `gh` de WSL es viejo: no tiene `release delete-asset` ni `--cleanup-tag`; se usa `gh api`.
 
+**`notebooks/nlp/training.lock.json`: estado de cada entrenamiento entre PCs.** Una entrada por modelo: `estado` (`en curso` / `pausado` / `terminado` / `fallido`), `ultimo_tramo`, `ultimo_subido` (al release), `total_tramos`, `release`, `pc`, `fecha` y `nota`.
+
+- `resume.make_callbacks(..., total=TOTAL_CHUNKS)` lo commitea y pushea **solo ese archivo** al lanzar (`en curso`) y al terminar `model.fit` (`terminado`, o `pausado` si se cortó con `STOP_AT_CHUNK`). En cada tramo solo actualiza la copia local, sin commit.
+- Al lanzar avisa si el modelo figura `en curso` en **otro** PC, para no entrenar lo mismo en dos lados. No bloquea, porque el lock puede estar viejo.
+- Si el proceso se mata o se cae, Keras no avisa: marcarlo a mano desde `notebooks/nlp`, que toma el tramo del release:
+
+  ```bash
+  python -m nlp_lib.resume pausado biscay_v3 [nota]   # o fallido / terminado / en_curso
+  python -m nlp_lib.resume ver                         # lista el estado de todos
+  ```
+
+- Para relanzar **desde cero** un modelo `fallido` (p. ej. Schiphol v1), borrar antes `checkpoints/<modelo>/backup` y el release `resume-<modelo>`: si no, retoma la corrida mala.
+
 **Modelos anteriores:**
 
 1. **Corrida cortada** (Ezeiza v4, Florianópolis v1/v2/v3): `BackupAndRestore` guarda un backup al final de cada epoch en `checkpoints/<modelo>/backup` y lo borra cuando el entrenamiento termina bien. Basta volver a correr el mismo comando, sin parámetros: retoma desde la última epoch completa (la epoch que se cortó a la mitad se repite entera).

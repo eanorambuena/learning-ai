@@ -1,0 +1,22 @@
+{
+  "biscay_v3": {
+    "ultimo_tramo": 10,
+    "ultimo_subido": 10,
+    "total_tramos": 106,
+    "nota": "detenido en el tramo 10 para seguir en otro PC",
+    "estado": "pausado",
+    "release": "resume-biscay_v3",
+    "pc": "NTCCLVRADADO044",
+    "fecha": "2026-12-15T18:07:36-03:00"
+  },
+  "schiphol": {
+    "ultimo_tramo": 28,
+    "ultimo_subido": null,
+    "total_tramos": 157,
+    "nota": "loss estancada en ~6,0; relanzar desde cero con warmup 2000 y LR ~5e-4 (ver nb34)",
+    "estado": "fallido",
+    "release": "resume-schiphol",
+    "pc": "NTCCLVRADADO044",
+    "fecha": "2026-12-15T18:07:20-03:00"
+  }
+}

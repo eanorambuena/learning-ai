@@ -28,6 +28,8 @@ Cada familia nueva toma el **siguiente nombre de esta lista**, en orden (no se i
 | 7 | Eindhoven | futuro |
 | 8 | Maastricht | futuro |
 
+**Traductores: familia Vero** (aparte de la lista, que es para modelos de lenguaje). Vero v1 (notebook 36) es la réplica literal del Transformer Base de *Attention Is All You Need*, en→es. El nombre viene de la leyenda del *"xe vero"*: en italiano *vero* es "verdadero" y en veneciano es "vidrio", y ese malentendido salvó la Pala d'Oro de Napoleón. Las versiones siguientes son Vero v2, v3, etc.
+
 ## Correr notebooks con papermill
 
 Los entrenamientos largos se corren con [papermill](https://papermill.readthedocs.io) (v2.7) con el entorno `tfenv` activo (GPU RTX 3060 en WSL2), no desde Jupyter.

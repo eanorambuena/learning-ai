@@ -24,7 +24,7 @@ Cada familia nueva toma el **siguiente nombre de esta lista**, en orden (no se i
 | 3 | Ezeiza | entrenado |
 | 4 | Florianópolis | entrenado (v1–v5, v5-ES) |
 | 5 | Biscay | v1 entrenado (antes "Schipol"); v2 con *annealing* |
-| 6 | Schiphol | planeado: Transformer Base (~63M) |
+| 6 | Schiphol | v1 detenida: loss estancada en ~6,0 (LR 7,48e-4 + 1000 steps de warmup, muy agresivo para ancho 768; ver nb34). Relanzar con warmup 2000 y LR ~5e-4 |
 | 7 | Eindhoven | futuro |
 | 8 | Maastricht | futuro |
 

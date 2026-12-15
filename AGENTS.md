@@ -28,6 +28,8 @@ Cada familia nueva toma el **siguiente nombre de esta lista**, en orden (no se i
 | 7 | Eindhoven | futuro |
 | 8 | Maastricht | futuro |
 
+**Prohibido escalar más el cómputo** (desde Schiphol v1: ~63M params, ~1.3B tokens, ~7 h en la GPU local). Ningún modelo nuevo usa más parámetros, tokens o cómputo de entrenamiento que Schiphol v1. Las mejoras vienen de la arquitectura y de técnicas nuevas, no del tamaño: Schiphol v2 = Schiphol v1 + lo que funcione de Biscay v3; Schiphol v3 = v2 + MoE (MoE puede sumar parámetros totales solo con el mismo cómputo activo por token).
+
 **Traductores: familia Vero** (aparte de la lista, que es para modelos de lenguaje). Vero v0 (notebook 36) es la réplica literal del Transformer Base de *Attention Is All You Need*, en→es, sin mejoras propias; Vero v1 tendrá las mejoras que se identifiquen al estudiar v0. El nombre viene de la leyenda del *"xe vero"*: en italiano *vero* es "verdadero" y en veneciano es "vidrio", y ese malentendido salvó la Pala d'Oro de Napoleón. Las siguientes son Vero v2, v3, etc.
 
 ## Correr notebooks con papermill

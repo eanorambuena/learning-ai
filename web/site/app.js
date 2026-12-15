@@ -419,7 +419,8 @@ async function benchmarks() {
   const cols = [
     ['Modelo', m => m.title],
     ['Params', m => (m.params / 1e6).toFixed(1) + 'M'],
-    ['Train', m => m.train_chars == null ? 'gaianet/london' : Math.round(m.train_chars / 1e6) + 'M chars'],
+    ['Train', m => m.train_chars == null ? '0.19M chars' : Math.round(m.train_chars / 1e6) + 'M chars'],
+    ['Datos', m => m.train_chars == null ? 'gaianet/london' : ['Biscay', 'Schiphol'].includes(m.family) ? 'WikiText-103 + FineWeb-Edu' : 'WikiText-103'],
     ['Test bytes/bit', m => m.test_bytes_per_bit?.toFixed(3), 'max'],
     ['FineWeb bytes/bit', m => m.fineweb_bytes_per_bit?.toFixed(3), 'max'],
     ['Test ppl/palabra', m => m.test_word_ppl == null ? null : `${m.test_word_ppl.toFixed(1)} (${pct(m.test_coverage)} cob.)`],

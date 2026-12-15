@@ -405,7 +405,7 @@ function benchCharts(data) {
 
 // versiones sin pesos evaluables todavía: salen en la tabla con el motivo
 const PENDING = [
-  ['Andes v1', 'no aprende: post-norm con 6 capas y LR 1e-3 sin warmup se queda prediciendo la palabra más común (val acc 0.09; Xiong et al. 2020). Andes v2 lo corrigió con pre-norm y 4 capas; no se reentrena'],];
+  ['Andes v1', 'no aprende: post-norm con 6 capas y LR 1e-3 sin warmup se queda prediciendo la palabra más común (val acc 0.09; Xiong et al. 2020). Andes v2 lo corrigió con pre-norm y 4 capas; no se reentrena', 'Andes v2'],];
 
 async function benchmarks() {
   let data;
@@ -442,14 +442,16 @@ async function benchmarks() {
     best[name] = dir === 'min' ? Math.min(...vals) : Math.max(...vals);
   }
   const table = $('#bench-table');
+  const pending = PENDING.filter(([t]) => !data.models.some(m => m.title.startsWith(t)));
+  const pendingRow = ([t, why]) => `<tr><td>${t}</td><td class="na" colspan="${cols.length - 1}" style="text-align:left">${why}</td></tr>`;
   table.innerHTML = '<thead><tr>' + cols.map(c => `<th>${c[0]}</th>`).join('') + '</tr></thead><tbody>' +
-    data.models.map(m => '<tr>' + cols.map(([name, f]) => {
+    data.models.map(m => pending.filter(p => p[2] && m.title.startsWith(p[2])).map(pendingRow).join('') + '<tr>' + cols.map(([name, f]) => {
       const v = f(m);
       const cls = v == null ? 'na' : (raw[name] && m[raw[name]] === best[name] ? 'best' : '');
       return `<td class="${cls}">${v ?? '—'}</td>`;
     }).join('') + '</tr>').join('') +
-    PENDING.filter(([t]) => !data.models.some(m => m.title.startsWith(t))).map(([t, why]) =>
-      `<tr><td>${t}</td><td class="na" colspan="${cols.length - 1}" style="text-align:left">${why}</td></tr>`).join('') + '</tbody>';
+    // filas sin datos (PENDING): van justo antes del modelo `before` (orden de versiones), o al final
+    pending.filter(p => !p[2] || !data.models.some(m => m.title.startsWith(p[2]))).map(pendingRow).join('') + '</tbody>';
   const d = data.datasets;
   $('#bench-meta').textContent = `WikiText-103 test: ${d.test.articles} artículos, ${(d.test.chars / 1e6).toFixed(2)}M chars · ` +
     `BLiMP: ${d.blimp.pairs.toLocaleString()} pares (${d.blimp.covered.toLocaleString()} en vocab) · ` +

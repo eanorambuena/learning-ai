@@ -210,7 +210,7 @@ Mismo esqueleto que Florianópolis v5 (BPE 8192, contexto 256, pre-norm, tabla d
 | Modelo | Notebook | Params | Dim | Layers | FF | Heads | Window | Batch | Datos de train | Tokens (Chinchilla) | Estado |
 |--------|----------|--------|-----|--------|-----|-------|--------|-------|----------------|---------------------|--------|
 | **Biscay v1** | 30_biscay38Mparams_wiki_fineweb | **~38M** | **640** | **8** | **1920** | **10** | 256 | 32 | WikiText-103 (90%) + ~1.2B chars de FineWeb-Edu ≈ 385M tokens/epoch × 2 | ~770M (~20/param) | en entrenamiento |
-| **Biscay v2** | 31_biscay_v2_38Mparams_annealing | ~38M | 640 | 8 | 1920 | 10 | 256 | 32 | mismos datos que Biscay v1 (Wiki ×2 + ~2.4B chars de FineWeb-Edu ×1), 1 epoch con *annealing* de WikiText al final | ~867M | por entrenar |
+| **Biscay v2** | 31_biscay_v2_38Mparams_annealing | ~38M | 640 | 8 | 1920 | 10 | 256 | 32 | mismos datos que Biscay v1 (Wiki ×2 + ~2.4B chars de FineWeb-Edu ×1), 1 epoch con *annealing* de WikiText al final | ~867M | entrenado: 1.196 bits/byte en WikiText test, FineWeb 1.228, BLiMP 72.9%, LAMBADA 14.1% |
 | **Schiphol** = Transformer Base | — | **~63M** (≈ 65M del paper) | **768** | **8** | **3072** | **12** | 256 | 16 | WikiText-103 + más FineWeb-Edu | ~1.3B | planeado |
 
 Pendiente para el benchmark (notebook 29): sumar modelos reales de referencia (Pythia-31M/70M, GPT-2 small) con las mismas pruebas. Un modelo bilingüe (español) iría aparte, con vocab ~16k y un benchmark en español.

@@ -321,7 +321,6 @@ function barPanel(box, models, { title, note, key, fmt, zoom, minBetter }) {
 
 // próximos modelos del roadmap (README, fases 2–3): params calculados con sus dims
 const FUTURE = [
-  { title: 'Biscay v2', params: 38e6, spec: 'igual que Biscay v1, en 1 epoch con annealing de WikiText al final (~867M tokens)', status: 'por entrenar' },
   { title: 'Schiphol (Transformer Base)', params: 63e6, spec: '768 dims × 8 capas · ~1.3B tokens', status: 'planeado' },
 ];
 

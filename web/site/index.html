@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>learning-ai · modelos de lenguaje caseros</title>
+<title>learning-ai · modelos caseros</title>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
 <style>
   :root { --bg:#fafaf8; --fg:#1c1c1a; --mute:#6b6a65; --line:#e3e1da; --card:#fff; --accent:#c8553d; }
@@ -22,6 +22,11 @@
   .controls output { font-variant-numeric: tabular-nums; color:var(--fg); min-width:2.5ch; }
   #go { margin-left:auto; padding:10px 22px; font:inherit; font-weight:600; color:#fff; background:var(--accent); border:0; border-radius:8px; cursor:pointer; }
   #models { display:grid; gap:14px; }
+  .tabs { display:flex; gap:4px; flex-wrap:wrap; border-bottom:1px solid var(--line); margin:18px 0 26px; }
+  .tabs a { padding:8px 14px; font-size:15px; color:var(--mute); text-decoration:none; border-bottom:2px solid transparent; margin-bottom:-1px; }
+  .tabs a:hover { color:var(--fg); }
+  .tabs a[aria-selected="true"] { color:var(--fg); border-bottom-color:var(--accent); font-weight:600; }
+  .tabs .n { font-size:12px; color:var(--mute); margin-left:4px; font-weight:400; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
   .card header { display:flex; justify-content:space-between; align-items:center; }
   .tag { font-size:12px; color:var(--accent); border:1px solid currentColor; border-radius:999px; padding:1px 9px; }
@@ -63,7 +68,13 @@
 </head>
 <body>
 <main>
-  <h1>Modelos de lenguaje caseros</h1>
+  <h1>Modelos caseros</h1>
+  <nav class="tabs" role="tablist">
+    <a href="#lenguaje" role="tab" data-tab="lenguaje">Lenguaje</a>
+    <a href="#traductores" role="tab" data-tab="traductores">Traductores</a>
+  </nav>
+
+  <div class="tab" id="tab-lenguaje" role="tabpanel">
   <p class="sub">Transformers chicos entrenados desde cero en una RTX 3060 con WikiText. Corren en tu navegador con TensorFlow.js. Andes es nuestro "Haiku", Ezeiza nuestro "Sonnet" y Florianópolis nuestro "Opus".</p>
 
   <textarea id="prompt">The band released their first album in</textarea>
@@ -131,6 +142,16 @@
     </div>
   </section>
 
+  </div>
+
+  <div class="tab" id="tab-traductores" role="tabpanel" hidden>
+    <p class="sub">Modelos que traducen de un idioma a otro (encoder–decoder). La familia se llama <b>Vero</b>: en italiano <i>vero</i> es "verdadero" y en veneciano es "vidrio". Según una leyenda, ese malentendido salvó la Pala d'Oro de Napoleón. Una misma palabra con dos significados según la lengua: justo el problema de un traductor.</p>
+    <div class="card">
+      <h3 style="margin:0 0 4px">Vero v0 <span class="meta">· inglés → español · pendiente de entrenar</span></h3>
+      <p style="margin:0">Réplica literal del Transformer Base de <a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a> (Vaswani et al. 2017): encoder y decoder de 6 capas, 512/2048/8, ~65M parámetros, 4.5M pares de entrenamiento (Europarl, News Commentary y la ONU), beam search y BLEU en newstest2013. Sin mejoras propias: es la línea base; Vero v1 tendrá las mejoras que salgan de estudiarlo (<a href="https://github.com/eanorambuena/learning-ai/blob/main/notebooks/nlp/36_vero_v0_attention_is_all_you_need.ipynb">notebook 36</a>).</p>
+    </div>
+  </div>
+
   <section id="lit">
     <h2>Literatura</h2>
     <p class="sub">Los papers en los que se basa cada decisión de los modelos.</p>
@@ -166,6 +187,19 @@
     <a href="https://github.com/eanorambuena/learning-ai/tree/main/notebooks/nlp">notebooks</a>
   </footer>
 </main>
+<script>
+  // pestañas por tipo de modelo; para agregar un tipo (clasificadores, imágenes…): un <a data-tab> y un <div class="tab">
+  function showTab() {
+    const tabs = [...document.querySelectorAll('.tabs a')];
+    const id = location.hash.slice(1);
+    const cur = tabs.some(t => t.dataset.tab === id) ? id : tabs[0].dataset.tab;
+    for (const t of tabs) {
+      t.setAttribute('aria-selected', t.dataset.tab === cur);
+      document.getElementById('tab-' + t.dataset.tab).hidden = t.dataset.tab !== cur;
+    }
+  }
+  addEventListener('hashchange', showTab); showTab();
+</script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

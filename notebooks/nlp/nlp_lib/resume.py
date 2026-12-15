@@ -203,9 +203,12 @@ def _git(*args):
     """git con la identidad del usuario y, si hay gh autenticado, gh como credencial (como push.sh:
     en algunos PCs el SSH falla, así que se usa HTTPS)."""
     cfg = ['-c', 'safe.directory=*', '-c', 'user.name=Emmanuel Norambuena', '-c', 'user.email=eanorambuena@uc.cl']
-    if shutil.which('gh') and _gh('auth', 'status', check=False).returncode == 0:
-        cfg += ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential']
-    return subprocess.run(['git', *cfg, *args], capture_output=True, text=True)
+    try:
+        if shutil.which('gh') and _gh('auth', 'status', check=False).returncode == 0:
+            cfg += ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential']
+        return subprocess.run(['git', *cfg, *args], capture_output=True, text=True)
+    except OSError as e:   # sin git (p. ej. otro entorno): el lock es opcional, nunca rompe el entrenamiento
+        return subprocess.CompletedProcess(args, 1, '', str(e))
 
 
 def _remote_https():
@@ -259,7 +262,7 @@ def check_lock(name, path=LOCK_FILE):
     _sync_from_remote()
     e = read_lock(path).get(name)
     if e and e.get('estado') == 'en curso' and e.get('pc') != socket.gethostname():
-        print('\n' + '!' * 70 + f'\n[lock] {name} figura EN CURSO en {e["pc"]} desde {e["fecha"]} (tramo {e.get("ultimo_tramo")}).'
+        print('\n' + '!' * 70 + f'\n[lock] {name} figura EN CURSO en {e.get("pc")} desde {e.get("fecha")} (tramo {e.get("ultimo_tramo")}).'
               '\nSi de verdad sigue corriendo allá, detén este: entrenarían dos PCs lo mismo.\n' + '!' * 70 + '\n', flush=True)
     return e
 
@@ -269,30 +272,38 @@ def make_callbacks(keras, name, backup_dir, sync=True, total=None):
     `total` = tramos de la corrida completa (TOTAL_CHUNKS): distingue 'terminado' de 'pausado'
     cuando se corta antes con STOP_AT_CHUNK. Devuelve (callbacks, release_sync, epoch_inicial)."""
     rs = ReleaseSync(name, backup_dir, enabled=sync)
+
+    def _lock(fn, *a, **k):   # el lock es opcional: un fallo (sin git, sin red, permisos) solo se avisa
+        if not sync:
+            return
+        try:
+            fn(*a, **k)
+        except Exception as e:
+            print(f'\n[lock] no se pudo actualizar training.lock.json: {e}', flush=True)
+
+    _lock(check_lock, name)
     if sync:
-        check_lock(name)
         rs.download_into_backup()
     meta = os.path.join(backup_dir, 'training_metadata.json')
     start = json.load(open(meta))['epoch'] if os.path.exists(meta) else 0
 
     class _Upload(keras.callbacks.Callback):
-        _done = start
+        _done, _total = start, total
         def on_train_begin(self, logs=None):
-            self._total = total or self.params.get('epochs')
-            if sync:
-                update_lock(name, 'en curso', ultimo_tramo=start, total_tramos=self._total)
+            self._total = total or (self.params or {}).get('epochs')
+            _lock(update_lock, name, 'en curso', ultimo_tramo=start, total_tramos=self._total)
         def on_epoch_end(self, epoch, logs=None):
             self._done = epoch + 1
             rs.after_backup(epoch + 1)
-            if sync:   # solo local, sin commit: si se corta a la fuerza, `pausar` lo commitea con el tramo real
-                update_lock(name, 'en curso', push=False, ultimo_tramo=epoch + 1,
-                            ultimo_subido=rs.last_uploaded_epoch)
+            # solo local, sin commit: si se corta a la fuerza, `pausado` lo commitea con el tramo real
+            _lock(update_lock, name, 'en curso', push=False, ultimo_tramo=epoch + 1,
+                  ultimo_subido=rs.last_uploaded_epoch)
         def on_train_end(self, logs=None):
             if sync:
                 rs.wait()   # que la última subida termine antes de declarar el estado
-                fin = self._done >= self._total
-                update_lock(name, 'terminado' if fin else 'pausado', ultimo_tramo=self._done,
-                            ultimo_subido=rs.last_uploaded_epoch)
+            fin = self._total is not None and self._done >= self._total
+            _lock(update_lock, name, 'terminado' if fin else 'pausado', ultimo_tramo=self._done,
+                  ultimo_subido=rs.last_uploaded_epoch)
 
     cbs = [keras.callbacks.BackupAndRestore(backup_dir, save_freq='epoch', delete_checkpoint=False,
                                             double_checkpoint=True),

@@ -110,16 +110,41 @@ class ReleaseSync:
             self._ensure_release()
             _gh('release', 'upload', self.tag, *parts, '--clobber')
             _gh('release', 'upload', self.tag, mp, '--clobber')   # meta al final: declara el checkpoint completo
-            rel = json.loads(_gh('api', f'repos/{{owner}}/{{repo}}/releases/tags/{self.tag}').stdout)
-            for a in rel['assets']:   # borra shards de checkpoints viejos (API: el gh de WSL no tiene delete-asset)
-                if a['name'] != 'meta.json' and a['name'] not in meta['parts']:
-                    _gh('api', '-X', 'DELETE', f'repos/{{owner}}/{{repo}}/releases/assets/{a["id"]}', check=False)
             self.last_uploaded_epoch = epoch
             print(f'\n[release] tramo {epoch} subido a {self.tag} ({len(parts)} shards)', flush=True)
+            self._delete_old(epoch)
         except Exception as e:
             print(f'\n[release] fallo la subida del tramo {epoch}: {e}', flush=True)
         finally:
             shutil.rmtree(stage, ignore_errors=True)
+
+    def _assets(self):
+        """[{name, url/id}] del release. `gh api repos/{owner}/{repo}/...` a veces devuelve vacío dentro del
+        entrenamiento (Biscay v2: tramos 25-36), así que se usa `gh release view --json` y se reintenta."""
+        for _ in range(3):
+            r = _gh('release', 'view', self.tag, '--json', 'assets', check=False)
+            try:
+                return json.loads(r.stdout)['assets']
+            except (ValueError, KeyError):
+                err = (r.stderr or '').strip()[:300]
+        raise RuntimeError(f'no se pudo listar {self.tag}: rc={r.returncode} stderr={err!r}')
+
+    def _delete_old(self, epoch):
+        """Borra shards de tramos ANTERIORES a `epoch` (nunca los de un tramo igual o más nuevo: otra subida
+        podría estar en curso). El gh de WSL no tiene delete-asset: se borra por API con su apiUrl."""
+        try:
+            for a in self._assets():
+                name = a['name']
+                if name == 'meta.json' or '_e' not in name:
+                    continue
+                try:
+                    e = int(name.rsplit('_e', 1)[1].split('.')[0])
+                except ValueError:
+                    continue
+                if e < epoch:
+                    _gh('api', '-X', 'DELETE', a['apiUrl'], check=False)   # apiUrl = .../releases/assets/<id numérico>
+        except Exception as e:
+            print(f'\n[release] no se pudieron borrar shards viejos de {self.tag}: {e}', flush=True)
 
     def after_backup(self, epoch):
         if not self.enabled:

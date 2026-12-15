@@ -398,6 +398,8 @@ function benchCharts(data) {
   barPanel(panels, data.models, { title: 'LAMBADA', note: 'última palabra exacta; mayor es mejor', key: 'lambada_acc', fmt: pct });
   if (data.models.some(m => m.fineweb_bytes_per_bit != null))
     barPanel(panels, data.models, { title: 'FineWeb-Edu held-out', note: 'bytes por bit en texto web educativo que ningún modelo vio (solo BPE); mayor es mejor (eje desde 0.6)', key: 'fineweb_bytes_per_bit', fmt: v => v.toFixed(3), zoom: 0.6 });
+  if (data.models.some(m => m.commonsense != null))
+    barPanel(panels, data.models, { title: 'Sentido común', note: 'promedio de HellaSwag, PIQA, ARC-Easy y SciQ (opción múltiple, formato lm-eval; solo BPE); mayor es mejor (eje desde el azar, ~31%)', key: 'commonsense', fmt: pct, zoom: 0.3125 });
   barPanel(panels, data.models, { title: 'WikiText-103 test', note: 'bytes por bit = 1 / bits por byte (solo BPE): cuánto texto cabe en cada bit de predicción; mayor es mejor (eje desde 0.6)', key: 'test_bytes_per_bit', fmt: v => v.toFixed(3), zoom: 0.6 });
 }
 
@@ -424,8 +426,14 @@ async function benchmarks() {
     ['BLiMP en vocab', m => pct(m.blimp_covered), 'max'],
     ['BLiMP todo', m => pct(m.blimp), 'max'],
     ['LAMBADA', m => pct(m.lambada_acc), 'max'],
+    ['HellaSwag', m => pct(m.hellaswag), 'max'],
+    ['PIQA', m => pct(m.piqa), 'max'],
+    ['ARC-Easy', m => pct(m.arc_easy), 'max'],
+    ['SciQ', m => pct(m.sciq), 'max'],
+    ['Sentido común', m => pct(m.commonsense), 'max'],
   ];
-  const raw = { 'Test bytes/bit': 'test_bytes_per_bit', 'FineWeb bytes/bit': 'fineweb_bytes_per_bit', 'BLiMP en vocab': 'blimp_covered', 'BLiMP todo': 'blimp', 'LAMBADA': 'lambada_acc' };
+  const raw = { 'Test bytes/bit': 'test_bytes_per_bit', 'FineWeb bytes/bit': 'fineweb_bytes_per_bit', 'BLiMP en vocab': 'blimp_covered', 'BLiMP todo': 'blimp', 'LAMBADA': 'lambada_acc',
+    'HellaSwag': 'hellaswag', 'PIQA': 'piqa', 'ARC-Easy': 'arc_easy', 'SciQ': 'sciq', 'Sentido común': 'commonsense' };
   const best = {};
   for (const [name, , dir] of cols) {
     if (!dir) continue;
@@ -445,7 +453,9 @@ async function benchmarks() {
   $('#bench-meta').textContent = `WikiText-103 test: ${d.test.articles} artículos, ${(d.test.chars / 1e6).toFixed(2)}M chars · ` +
     `BLiMP: ${d.blimp.pairs.toLocaleString()} pares (${d.blimp.covered.toLocaleString()} en vocab) · ` +
     (d.fineweb ? `FineWeb-Edu held-out: ${(d.fineweb.chars / 1e6).toFixed(2)}M chars · ` : '') +
-    `LAMBADA: ${d.lambada.passages.toLocaleString()} pasajes · generado ${data.generated}`;
+    `LAMBADA: ${d.lambada.passages.toLocaleString()} pasajes · ` +
+    (d.hellaswag ? `HellaSwag ${d.hellaswag.items.toLocaleString()} · PIQA ${d.piqa.items.toLocaleString()} · ARC-Easy ${d.arc_easy.items.toLocaleString()} · SciQ ${d.sciq.items.toLocaleString()} ítems · ` : '') +
+    `generado ${data.generated}`;
   $('#bench').hidden = false;
   benchCharts(data);
 }

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-15",
+ "generated": "2026-12-16",
  "datasets": {
   "test": {
    "name": "WikiText-103 test (oficial)",
@@ -758,6 +758,54 @@
    "sciq_acc_norm": 0.566,
    "sciq": 0.638,
    "commonsense": 0.44733
+  },
+  {
+   "id": "biscay_v3",
+   "title": "Biscay v3",
+   "kind": "bpe",
+   "family": "Biscay",
+   "version": 3,
+   "params": 38029952,
+   "window": 256,
+   "train_chars": 2918000000.0,
+   "test_bpb": 1.11664,
+   "test_token_ppl": 18.79448,
+   "test_acc": 0.43346,
+   "fineweb_acc": 0.40309,
+   "fineweb_bpb": 1.15568,
+   "blimp_covered": 0.77649,
+   "blimp": 0.75971,
+   "blimp_terms": {
+    "anaphor_agreement": 0.924,
+    "argument_structure": 0.7774285714285715,
+    "binding": 0.7543571428571428,
+    "control_raising": 0.7682,
+    "determiner_noun_agreement": 0.9,
+    "ellipsis": 0.8095,
+    "filler_gap_dependency": 0.7271428571428571,
+    "irregular_forms": 0.91,
+    "island_effects": 0.576375,
+    "npi_licensing": 0.6715714285714286,
+    "quantifiers": 0.6905,
+    "s-selection": 0.7925,
+    "subject_verb_agreement": 0.8501666666666666
+   },
+   "lambada_acc": 0.16224,
+   "lambada_acc_covered": 0.16398,
+   "lambada_ppl": 379.66328,
+   "hellaswag_acc": 0.26738,
+   "hellaswag_acc_norm": 0.27365,
+   "hellaswag": 0.27365,
+   "piqa_acc": 0.55658,
+   "piqa_acc_norm": 0.55277,
+   "piqa": 0.55277,
+   "arc_easy_acc": 0.36911,
+   "arc_easy_acc_norm": 0.35185,
+   "arc_easy": 0.36911,
+   "sciq_acc": 0.637,
+   "sciq_acc_norm": 0.55,
+   "sciq": 0.637,
+   "commonsense": 0.45813
   }
  ]
 }

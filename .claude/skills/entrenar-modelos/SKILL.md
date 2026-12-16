@@ -14,7 +14,7 @@ Complementa `AGENTS.md`; manda AGENTS.md si algo choca, salvo donde se aclara ab
 | Ver estado: procesos, GPU (uso, temperatura, throttling), RAM y log | `bash .claude/skills/entrenar-modelos/scripts/status.sh 30_biscay.log` |
 | ¿Está libre la GPU? (exit 0 = libre) | `bash .claude/skills/entrenar-modelos/scripts/gpu_free.sh` |
 | **Lanzar o reanudar** (verifica la GPU, hace pull, dice desde dónde retoma, lanza en segundo plano y arranca el loop que commitea `resume/`) | `bash .claude/skills/entrenar-modelos/scripts/resume.sh 30_biscay38Mparams_wiki_fineweb.ipynb 30_biscay.log biscay` |
-| **Pausar de forma segura** (al final del tramo en curso; sin truncar el notebook) | `wsl.exe bash -lc "cd <repo>/notebooks/nlp && python3 -m nlp_lib.resume parar <modelo>"` |
+| **Pausar de forma segura** (al final del tramo en curso; sin truncar el notebook) | `wsl.exe -e bash -c "source ~/tfenv/bin/activate && cd <repo>/notebooks/nlp && python -m nlp_lib.resume parar <modelo>"` (con `tfenv`: el python del sistema no tiene numpy) |
 | Unir shards de pesos (benchmark, inferencia) | `python .claude/skills/entrenar-modelos/scripts/merge_shards.py <carpeta> <prefijo> <salida.weights.h5>` |
 | Pull / push | `scripts/fetch.sh` + `git rebase -q --autostash origin/main` / `scripts/push.sh` |
 

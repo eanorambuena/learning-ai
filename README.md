@@ -152,6 +152,22 @@ RTX 3060 (6 GB VRAM) con NVIDIA driver 555.97, CUDA 12.5.
 
 **Problema conocido:** `WARMUP_STEPS` + post-norm con 6+ capas causa estancamiento. Pre-norm + `clipnorm` + LR constante lo resuelve.
 
+## Pausar y retomar un entrenamiento
+
+Los modelos nuevos (Florianópolis v5-ES, Biscay v2 en adelante) entrenan en tramos de 1000 steps. Al final de cada tramo se guarda un backup (pesos + AdamW) y se sube al GitHub Release `resume-<modelo>` (detalle en [AGENTS.md](AGENTS.md)).
+
+```bash
+cd notebooks/nlp
+python -m nlp_lib.resume parar schiphol_v2   # pausa segura al final del tramo en curso
+python -m nlp_lib.resume ver                 # estado de todos (training.lock.json)
+papermill X.ipynb X.ipynb ...                # retomar: el mismo comando de siempre
+```
+
+- **`parar`** crea `checkpoints/<modelo>/STOP`. Al cerrar el tramo en curso (≤1000 steps), `model.fit` termina limpio: espera la subida al release, marca `pausado` en el lock y papermill guarda el notebook completo. Las celdas siguientes al entrenamiento se ejecutan igual.
+- **No matar el proceso para pausar.** Si papermill estaba escribiendo el `.ipynb`, el archivo queda truncado (ya pasó con Schiphol v2). Si igual hubo que matarlo: restaurar el notebook con `git checkout` y marcarlo con `python -m nlp_lib.resume pausado <modelo>`.
+- Al retomar, se usa el backup más nuevo entre el local y el del release. Los datos dependen solo del step, así que la corrida da exactamente lo mismo que sin corte.
+- `parar` solo funciona con entrenamientos lanzados después de agregarse (commit de `nlp_lib/resume.py`), porque el proceso carga el código al arrancar.
+
 ## Nombres de las familias de modelos
 
 Cada familia nueva toma el **siguiente nombre de esta lista**, en orden (no se inventan ni se saltan nombres). Se escriben como en su idioma original (Schiphol, no "Schipol").

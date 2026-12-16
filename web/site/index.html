@@ -34,6 +34,10 @@
   .out { margin:0; white-space:pre-wrap; min-height:1.5em; font-family: ui-serif, Georgia, serif; font-size:17px; }
   h2 { font-size: 22px; margin: 44px 0 6px; }
   .scroll { overflow-x:auto; }
+  /* tabla de todos los modelos: usa todo el ancho de la ventana (no los 980px de main); si aún no cabe, scroll horizontal */
+  .scroll.wide { width:100vw; margin-left:calc(50% - 50vw); padding:0 20px; box-sizing:border-box; }
+  html { overflow-x:clip; }  /* 100vw incluye la barra de scroll vertical: evita scroll horizontal de la página */
+  .scroll.wide table { width:max-content; min-width:100%; margin:0 auto; }
   table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric: tabular-nums; }
   th, td { padding:7px 10px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
   th:first-child, td:first-child { text-align:left; }
@@ -105,7 +109,7 @@
       <div class="chart" id="chart-families"></div>
       <div class="panels" id="chart-panels"></div>
     </div>
-    <div class="scroll"><table id="bench-table"></table></div>
+    <div class="scroll wide"><table id="bench-table"></table></div>
     <p class="meta" id="bench-meta"></p>
   </section>
 

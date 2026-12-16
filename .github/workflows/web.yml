@@ -43,7 +43,7 @@ jobs:
 
       - name: Smoke test del BPE en JS contra tokenizers
         run: |
-          pip install tokenizers
+          pip install "tokenizers<1"  # tokenizers 1.0 quitó Tokenizer.encode
           python - <<'EOF'
           import json, subprocess
           from tokenizers import Tokenizer

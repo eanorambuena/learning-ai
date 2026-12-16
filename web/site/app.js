@@ -403,7 +403,7 @@ function benchCharts(data) {
   if (data.models.some(m => m.fineweb_bytes_per_bit != null))
     barPanel(panels, data.models, { title: 'FineWeb-Edu held-out', note: 'bytes por bit en texto web educativo que ningún modelo vio (solo BPE); mayor es mejor (eje desde 0.6)', key: 'fineweb_bytes_per_bit', fmt: v => v.toFixed(3), zoom: 0.6 });
   if (data.models.some(m => m.commonsense != null))
-    barPanel(panels, data.models, { title: 'Sentido común', note: 'promedio de HellaSwag, PIQA, ARC-Easy y SciQ (opción múltiple, formato lm-eval; solo BPE); mayor es mejor (eje desde el azar, ~31%)', key: 'commonsense', fmt: pct, zoom: 0.3125 });
+    barPanel(panels, data.models, { title: 'Sentido común', note: 'promedio de HellaSwag, PIQA, ARC-Easy y SciQ normalizados por su azar: 0% = azar, 100% = todo bien (opción múltiple, formato lm-eval; solo BPE); mayor es mejor', key: 'commonsense', fmt: pct, zoom: Math.min(0, ...data.models.map(m => m.commonsense ?? 0)) });
   barPanel(panels, data.models, { title: 'WikiText-103 test', note: 'bytes por bit = 1 / bits por byte (solo BPE): cuánto texto cabe en cada bit de predicción; mayor es mejor (eje desde 0.6)', key: 'test_bytes_per_bit', fmt: v => v.toFixed(3), zoom: 0.6 });
 }
 
@@ -451,6 +451,11 @@ async function benchmarks() {
   for (const m of data.models) {
     m.test_bytes_per_bit = m.test_bpb == null ? null : 1 / m.test_bpb;
     m.fineweb_bytes_per_bit = m.fineweb_bpb == null ? null : 1 / m.fineweb_bpb;
+    // sentido común normalizado por el azar de cada examen: (acc − azar) / (1 − azar), 0 = azar, 1 = perfecto.
+    // propio: sin esto, 50% en un examen de 4 opciones (muy bueno) y 50% en uno de 2 (azar) promediaban igual
+    const CHANCE = { hellaswag: 0.25, piqa: 0.5, arc_easy: 0.25, sciq: 0.25 };  // n.º de opciones de cada examen
+    const parts = Object.entries(CHANCE).filter(([k]) => m[k] != null).map(([k, c]) => (m[k] - c) / (1 - c));
+    m.commonsense = parts.length === 4 ? parts.reduce((a, b) => a + b) / 4 : null;
   }
   const pct = v => v == null ? null : (100 * v).toFixed(1) + '%';
   const cols = [

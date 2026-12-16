@@ -24,11 +24,11 @@ Cada familia nueva toma el **siguiente nombre de esta lista**, en orden (no se i
 | 3 | Ezeiza | entrenado |
 | 4 | Florianópolis | entrenado (v1–v5, v5-ES) |
 | 5 | Biscay | v1 entrenado (antes "Schipol"); v2 con *annealing* |
-| 6 | Schiphol | v1 detenida: loss estancada en ~6,0 (LR 7,48e-4 + 1000 steps de warmup, muy agresivo para ancho 768; ver nb34). Relanzar con warmup 2000 y LR ~5e-4 |
+| 6 | Schiphol | v1 detenida: loss estancada en ~6,0 (LR 7,48e-4 + 1000 steps de warmup, muy agresivo para ancho 768; ver nb34). Relanzar con warmup 2000 y LR ~5e-4. **v2 = Biscay v3 idéntico + MoE** (nb37: 8 expertos top-1, ~176M params totales, ~38M activos) |
 | 7 | Eindhoven | futuro |
 | 8 | Maastricht | futuro |
 
-**Prohibido escalar más el cómputo** (desde Schiphol v1: ~63M params, ~1.3B tokens, ~7 h en la GPU local). Ningún modelo nuevo usa más parámetros, tokens o cómputo de entrenamiento que Schiphol v1. Las mejoras vienen de la arquitectura y de técnicas nuevas, no del tamaño: Schiphol v2 = Schiphol v1 + lo que funcione de Biscay v3; Schiphol v3 = v2 + MoE (MoE puede sumar parámetros totales solo con el mismo cómputo activo por token). **Excepción: la familia Vero** (traductores), que replica el entrenamiento del paper aunque use algo más de cómputo que Schiphol.
+**Prohibido escalar más el cómputo** (desde Schiphol v1: ~63M params, ~1.3B tokens, ~7 h en la GPU local). Ningún modelo nuevo usa más parámetros, tokens o cómputo de entrenamiento que Schiphol v1. Las mejoras vienen de la arquitectura y de técnicas nuevas, no del tamaño: Schiphol v2 = Biscay v3 exacto (mismo tamaño, datos y receta) + MoE, para medir solo el efecto del MoE (MoE puede sumar parámetros totales solo con el mismo cómputo activo por token). **Excepción: la familia Vero** (traductores), que replica el entrenamiento del paper aunque use algo más de cómputo que Schiphol.
 
 **Traductores: familia Vero** (aparte de la lista, que es para modelos de lenguaje). Vero v0 (notebook 36) es la réplica literal del Transformer Base de *Attention Is All You Need*, en→es, sin mejoras propias; Vero v1 tendrá las mejoras que se identifiquen al estudiar v0. El nombre viene de la leyenda del *"xe vero"*: en italiano *vero* es "verdadero" y en veneciano es "vidrio", y ese malentendido salvó la Pala d'Oro de Napoleón. Las siguientes son Vero v2, v3, etc.
 

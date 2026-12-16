@@ -215,6 +215,15 @@ Mismo esqueleto que Florianópolis v5 (BPE 8192, contexto 256, pre-norm, tabla d
 
 Pendiente para el benchmark (notebook 29): sumar modelos reales de referencia (Pythia-31M/70M, GPT-2 small) con las mismas pruebas. Un modelo bilingüe (español) iría aparte, con vocab ~16k y un benchmark en español.
 
+**Sentido común (web):** promedio de HellaSwag, PIQA, ARC-Easy y SciQ, cada uno normalizado por su azar antes de promediar:
+
+```
+normalizado = (acierto − azar) / (1 − azar)        azar = 1 / n.º de opciones
+sentido común = promedio de los 4 normalizados     0% = azar, 100% = todo bien
+```
+
+Azar: HellaSwag, ARC-Easy y SciQ 25% (4 opciones), PIQA 50% (2 opciones). Sin normalizar, 50% en un examen de 4 opciones (muy bueno) y 50% en uno de 2 (azar) pesaban igual. Es la fórmula del [Open LLM Leaderboard v2](https://huggingface.co/docs/leaderboards/open_llm_leaderboard/normalization), salvo que no recortamos a 0 los puntajes bajo el azar (en modelos chicos eso inflaría el promedio con ruido). Se calcula en `web/site/app.js` a partir de los cuatro puntajes de `benchmarks.json`; el `commonsense` que guarda el notebook 29 es el promedio crudo, sin normalizar.
+
 ### Depth Delusion (arXiv 2601.20994, Ene 2026)
 
 Paper clave: "The Depth Delusion: Why Transformers Should Be Wider, Not Deeper".

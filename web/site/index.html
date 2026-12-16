@@ -113,7 +113,8 @@
     <p class="sub">Todos los modelos con los mismos exámenes, sobre datos que ninguno vio en train ni en validación (<a href="https://github.com/eanorambuena/learning-ai/blob/main/notebooks/nlp/29_benchmarks.ipynb">notebook 29</a>).
       <b>WikiText-103 test</b>: bytes por bit para los BPE (1 / bits por byte; ↑ mejor; comparable entre ellos) y perplexity por palabra para los de palabras (solo sobre palabras de su vocabulario).
       <b>BLiMP</b>: % de pares mínimos donde la oración gramatical es más probable (azar 50%); "en vocab" son los pares que todos los modelos pueden leer.
-      <b>LAMBADA</b>: % de pasajes donde adivina exacta la última palabra.</p>
+      <b>LAMBADA</b>: % de pasajes donde adivina exacta la última palabra.
+      <b>Sentido común</b>: promedio de HellaSwag, PIQA, ARC-Easy y SciQ, cada uno normalizado por su azar: (acierto − azar) / (1 − azar), con azar = 1 / n.º de opciones (25% en los de 4 opciones, 50% en PIQA). Así 0% = azar y 100% = todo bien, y un 50% en un examen de 4 opciones no pesa igual que un 50% en uno de 2. Es la normalización del <a href="https://huggingface.co/docs/leaderboards/open_llm_leaderboard/normalization">Open LLM Leaderboard v2</a>, sin recortar a 0 lo que queda bajo el azar.</p>
     <div class="charts">
       <div class="chart" id="chart-families"></div>
       <div class="panels" id="chart-panels"></div>

@@ -38,8 +38,7 @@
   .scroll.wide { width:100vw; margin-left:calc(50% - 50vw); padding:0 20px; box-sizing:border-box; }
   html { overflow-x:clip; }  /* 100vw incluye la barra de scroll vertical: evita scroll horizontal de la página */
   .scroll.wide { max-width:none; }
-  #bench-wrap:not(.wide) th:nth-child(2), #bench-wrap:not(.wide) th:nth-child(3),
-  #bench-wrap:not(.wide) td:nth-child(2), #bench-wrap:not(.wide) td:nth-child(3) { display:none; }
+  #bench-wrap:not(.wide) .extra { display:none; }  /* resumida: solo columnas clave (KEY_COLS en app.js) */
   .expand-btn { margin:8px 0; padding:5px 12px; font:inherit; font-size:13px; color:var(--mute); background:var(--card); border:1px solid var(--line); border-radius:6px; cursor:pointer; }
   .expand-btn:hover { color:inherit; }
   .scroll.wide table { width:100%; max-width:none; margin:0 auto; font-size:12px; }

@@ -474,6 +474,9 @@ async function benchmarks() {
   ];
   const raw = { 'Test bytes/bit': 'test_bytes_per_bit', 'FineWeb bytes/bit': 'fineweb_bytes_per_bit', 'BLiMP en vocab': 'blimp_covered', 'BLiMP todo': 'blimp', 'LAMBADA': 'lambada_acc',
     'HellaSwag': 'hellaswag', 'PIQA': 'piqa', 'ARC-Easy': 'arc_easy', 'SciQ': 'sciq', 'Sentido común': 'commonsense' };
+  // columnas clave (tabla resumida); el resto solo se ve con la tabla expandida
+  const KEY_COLS = new Set(['Modelo', 'Params', 'Train', 'Test bytes/bit', 'FineWeb bytes/bit', 'BLiMP en vocab', 'LAMBADA']);
+  const xc = name => KEY_COLS.has(name) ? '' : ' extra';
   const best = {};
   for (const [name, , dir] of cols) {
     if (!dir) continue;
@@ -483,11 +486,11 @@ async function benchmarks() {
   const table = $('#bench-table');
   const pending = PENDING.filter(([t]) => !data.models.some(m => m.title.startsWith(t)));
   const pendingRow = ([t, why]) => `<tr><td>${t}</td><td class="na" colspan="${cols.length - 1}" style="text-align:left">${why}</td></tr>`;
-  table.innerHTML = '<thead><tr>' + cols.map(c => `<th>${c[0]}</th>`).join('') + '</tr></thead><tbody>' +
+  table.innerHTML = '<thead><tr>' + cols.map(c => `<th class="${xc(c[0])}">${c[0]}</th>`).join('') + '</tr></thead><tbody>' +
     data.models.map(m => pending.filter(p => p[2] && m.title.startsWith(p[2])).map(pendingRow).join('') + '<tr>' + cols.map(([name, f]) => {
       const v = f(m);
       const cls = v == null ? 'na' : (raw[name] && m[raw[name]] === best[name] ? 'best' : '');
-      return `<td class="${cls}">${v ?? '—'}</td>`;
+      return `<td class="${cls}${xc(name)}">${v ?? '—'}</td>`;
     }).join('') + '</tr>').join('') +
     // filas sin datos (PENDING): van justo antes del modelo `before` (orden de versiones), o al final
     pending.filter(p => !p[2] || !data.models.some(m => m.title.startsWith(p[2]))).map(pendingRow).join('') + '</tbody>';

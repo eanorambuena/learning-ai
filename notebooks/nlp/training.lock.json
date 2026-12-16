@@ -4,10 +4,10 @@
     "ultimo_subido": 10,
     "total_tramos": 106,
     "nota": "detenido en el tramo 10 para seguir en otro PC",
-    "estado": "pausado",
+    "estado": "en curso",
     "release": "resume-biscay_v3",
-    "pc": "NTCCLVRADADO044",
-    "fecha": "2026-12-15T18:07:36-03:00"
+    "pc": "LAPTOP-UKQQ2NP8",
+    "fecha": "2026-12-15T23:09:40-03:00"
   },
   "schiphol": {
     "ultimo_tramo": 28,

@@ -37,7 +37,12 @@
   /* tabla de todos los modelos: usa todo el ancho de la ventana (no los 980px de main); si aún no cabe, scroll horizontal */
   .scroll.wide { width:100vw; margin-left:calc(50% - 50vw); padding:0 20px; box-sizing:border-box; }
   html { overflow-x:clip; }  /* 100vw incluye la barra de scroll vertical: evita scroll horizontal de la página */
-  .scroll.wide table { width:max-content; min-width:100%; margin:0 auto; }
+  .scroll.wide { max-width:none; }
+  .scroll.wide table { width:100%; max-width:none; margin:0 auto; font-size:12px; }
+  .scroll.wide th { font-size:11px; }
+  .scroll.wide th, .scroll.wide td { padding:5px 6px; }
+  /* columnas de texto (Mejora, Paper) pueden partir línea para que la tabla quepa en el ancho */
+  .scroll.wide td:nth-child(2), .scroll.wide td:nth-child(3) { white-space:normal; min-width:12ch; max-width:28ch; }
   table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric: tabular-nums; }
   th, td { padding:7px 10px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
   th:first-child, td:first-child { text-align:left; }

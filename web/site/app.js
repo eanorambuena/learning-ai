@@ -218,6 +218,7 @@ const SHAPES = [
   'm0,-7.5l2.2,4.5l5,0.7l-3.6,3.5l0.9,5l-4.5,-2.4l-4.5,2.4l0.9,-5l-3.6,-3.5l5,-0.7z', // estrella
   'm-7,-3h14v6h-14z',                       // barra
 ];
+const MARK_SCALE = 0.6;  // formas más chicas para no tapar la posición exacta del punto
 const familyOf = m => { const f = FAMILIES.find(([n]) => n === m.family); return f && [f[0], f[0], f[1]]; };
 const versionOf = m => m.version ?? 1;
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -268,16 +269,19 @@ function familyChart(box, models) {
     const last = fam.at(-1);
     inner += `<text class="val" x="${X(last) + 10}" y="${labY[key]}">${esc(name)} ${(100 * last.blimp_covered).toFixed(1)}%</text>`;
     grp.innerHTML = inner;
-    for (const m of fam) {
+    fam.forEach((m, i) => {
       const c = document.createElementNS(SVGNS, 'path');
-      c.setAttribute('d', `M${X(m)},${Y(100 * m.blimp_covered)}` + SHAPES[FAMILIES.findIndex(([k]) => k === key)]);
-      c.setAttribute('fill', 'var(--c)'); c.setAttribute('stroke', 'var(--card)'); c.setAttribute('stroke-width', 1.5);
+      c.setAttribute('d', 'M0,0' + SHAPES[FAMILIES.findIndex(([k]) => k === key)]);
+      c.setAttribute('transform', `translate(${X(m)},${Y(100 * m.blimp_covered)}) scale(${MARK_SCALE})`);
+      // versión más antigua clarita → última saturada, para leer la trayectoria de la familia
+      c.setAttribute('fill', 'var(--c)'); c.setAttribute('fill-opacity', fam.length > 1 ? 0.3 + 0.7 * i / (fam.length - 1) : 1);
+      c.setAttribute('stroke', 'var(--c)'); c.setAttribute('stroke-width', 1); c.setAttribute('vector-effect', 'non-scaling-stroke');
       grp.appendChild(c);
       const hit = document.createElementNS(SVGNS, 'circle');
       hit.setAttribute('cx', X(m)); hit.setAttribute('cy', Y(100 * m.blimp_covered)); hit.setAttribute('r', 14); hit.setAttribute('fill', 'transparent');
       tip(hit, `<b>${esc(m.title)}</b><br>BLiMP en vocab ${(100 * m.blimp_covered).toFixed(1)}% · ${(m.params / 1e6).toFixed(1)}M params`);
       grp.appendChild(hit);
-    }
+    });
     svg.appendChild(grp);
   }
   box.appendChild(svg);
@@ -360,7 +364,7 @@ function roadmapChart(box, models) {
   svg.innerHTML = g;
   const add = (cls, shape, x, y, filled, label, html, [dx, dy, anchor] = [11, 4, 'start']) => {
     const grp = document.createElementNS(SVGNS, 'g'); if (cls) grp.setAttribute('class', cls);
-    grp.innerHTML = `<path d="M${x},${y}${shape}" fill="${filled ? 'var(--c)' : 'var(--card)'}" stroke="${filled ? 'var(--card)' : (cls ? 'var(--c)' : 'var(--fg)')}" stroke-width="${filled ? 1.5 : 2}"/>` +
+    grp.innerHTML = `<path d="M0,0${shape}" transform="translate(${x},${y}) scale(${MARK_SCALE})" vector-effect="non-scaling-stroke" fill="${filled ? 'var(--c)' : 'var(--card)'}" stroke="${filled ? 'var(--card)' : (cls ? 'var(--c)' : 'var(--fg)')}" stroke-width="${filled ? 1.5 : 2}"/>` +
       `<text class="val" x="${x + dx}" y="${y + dy}" text-anchor="${anchor}">${esc(label)}</text>`;
     const hit = document.createElementNS(SVGNS, 'circle');
     Object.entries({ cx: x, cy: y, r: 14, fill: 'transparent' }).forEach(([a, b]) => hit.setAttribute(a, b));

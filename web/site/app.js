@@ -474,8 +474,9 @@ async function benchmarks() {
   ];
   const raw = { 'Test bytes/bit': 'test_bytes_per_bit', 'FineWeb bytes/bit': 'fineweb_bytes_per_bit', 'BLiMP en vocab': 'blimp_covered', 'BLiMP todo': 'blimp', 'LAMBADA': 'lambada_acc',
     'HellaSwag': 'hellaswag', 'PIQA': 'piqa', 'ARC-Easy': 'arc_easy', 'SciQ': 'sciq', 'Sentido común': 'commonsense' };
-  // columnas clave (tabla resumida); el resto solo se ve con la tabla expandida
-  const KEY_COLS = new Set(['Modelo', 'Params', 'Train', 'Test bytes/bit', 'FineWeb bytes/bit', 'BLiMP en vocab', 'LAMBADA']);
+  // columnas clave (tabla resumida): exámenes externos, que no favorecen al dataset de entrenamiento
+  // (bytes/bit en WikiText/FineWeb premia a quien entrenó con esa distribución); el resto solo con la tabla expandida
+  const KEY_COLS = new Set(['Modelo', 'Params', 'Train', 'BLiMP en vocab', 'LAMBADA', 'Sentido común']);
   const xc = name => KEY_COLS.has(name) ? '' : ' extra';
   const best = {};
   for (const [name, , dir] of cols) {

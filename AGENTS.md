@@ -37,7 +37,7 @@ Cada familia nueva toma el **siguiente nombre de esta lista**, en orden (no se i
 Los entrenamientos largos se corren con [papermill](https://papermill.readthedocs.io) (v2.7) con el entorno `tfenv` activo (GPU RTX 3060 en WSL2), no desde Jupyter.
 
 - **Desde `notebooks/nlp/`**: los checkpoints se guardan relativos al directorio actual (`checkpoints/<modelo>/`) y `nlp_lib` se busca ahí.
-- **En el mismo archivo** (entrada = salida): las salidas quedan guardadas en el notebook y se commitean junto con los resultados.
+- **Un archivo por corrida** (desde Schiphol v2): la salida va a `runs/<notebook>/run_NNN.ipynb` y el original no se toca. Papermill reescribe la salida cada ~30 s sin escritura atómica, así que si se mata el proceso en ese momento el archivo queda truncado. Para tener todo en el original: `join_runs.py <notebook>` (skill `entrenar-modelos`) junta las salidas de todas las corridas en orden. Se commitean el original y los `runs/`. Los ejemplos `X.ipynb X.ipynb` de abajo son el formato antiguo.
 - Instalar una vez en `tfenv`: `pip install papermill`.
 
 ```bash

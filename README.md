@@ -165,6 +165,7 @@ papermill X.ipynb X.ipynb ...                # retomar: el mismo comando de siem
 
 - **`parar`** crea `checkpoints/<modelo>/STOP`. Al cerrar el tramo en curso (≤1000 steps), `model.fit` termina limpio: espera la subida al release, marca `pausado` en el lock y papermill guarda el notebook completo. Las celdas siguientes al entrenamiento se ejecutan igual.
 - **No matar el proceso para pausar.** Si papermill estaba escribiendo el `.ipynb`, el archivo queda truncado (ya pasó con Schiphol v2). Si igual hubo que matarlo: restaurar el notebook con `git checkout` y marcarlo con `python -m nlp_lib.resume pausado <modelo>`.
+- **Una salida por corrida:** `run_notebook.sh` (skill `entrenar-modelos`) escribe cada corrida en `notebooks/nlp/runs/<notebook>/run_NNN.ipynb` sin tocar el original. Para estudiar todo junto, `join_runs.py <notebook>` copia al original las salidas de todas las corridas, en orden y separadas por `── corrida N ──`.
 - Al retomar, se usa el backup más nuevo entre el local y el del release. Los datos dependen solo del step, así que la corrida da exactamente lo mismo que sin corte.
 - `parar` solo funciona con entrenamientos lanzados después de agregarse (commit de `nlp_lib/resume.py`), porque el proceso carga el código al arrancar.
 

@@ -38,7 +38,9 @@ Script de lanzamiento: `scripts/run_notebook.sh`. Uso:
 nohup setsid bash .claude/skills/entrenar-modelos/scripts/run_notebook.sh 30_biscay38Mparams_wiki_fineweb.ipynb 30_biscay.log >/dev/null 2>&1 &
 ```
 
-- Corre papermill en `notebooks/nlp/` con el notebook como entrada y salida. Escribe en `notebooks/nlp/<log>` y agrega al final `=== END <notebook> rc=<código> <hora>`.
+- **Cada corrida va a su propio archivo:** `notebooks/nlp/runs/<notebook>/run_NNN.ipynb`. El original no se toca. Motivo: papermill reescribe la salida cada ~30 s sin escritura atómica, y matar el proceso en ese momento trunca el archivo. Así un corte solo daña la corrida en curso.
+- **Juntar las corridas en el original:** `python ../../.claude/skills/entrenar-modelos/scripts/join_runs.py <notebook>` desde `notebooks/nlp`. Deja el código del original y, en cada celda, las salidas de cada corrida en orden, bajo el encabezado `── corrida N ──`. Las corridas truncadas se saltan con un aviso. Se commitean el original juntado y los `runs/`.
+- Corre papermill en `notebooks/nlp/`. Escribe en `notebooks/nlp/<log>` y agrega al final `=== END <notebook> rc=<código> <hora>`.
 - Se le pueden pasar más argumentos, que van directo a papermill: `-p NOMBRE valor`.
 - **Antes de una corrida larga, hacer una prueba corta** con salida a `/tmp/x.ipynb`. Bajar `MAX_CHARS`, `FINEWEB_CHARS`, `TOKENIZER_CHARS`, `EPOCHS=1` y `WARMUP_STEPS=10`, y usar otro `CKPT_NAME`. Con pocos steps, `WARMUP_STEPS` grande hace fallar el `CosineDecay` (`decay_steps` negativo).
 - **Vigilar:** Monitor con `tail -F` del log y `grep` de progreso **y de errores** (`Traceback|Error|Killed|=== END`). No filtrar líneas de descarga que se repiten.

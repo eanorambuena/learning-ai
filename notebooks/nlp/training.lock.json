@@ -18,5 +18,13 @@
     "release": "resume-schiphol",
     "pc": "NTCCLVRADADO044",
     "fecha": "2026-12-15T18:07:20-03:00"
+  },
+  "schiphol_v2": {
+    "ultimo_tramo": 0,
+    "total_tramos": 106,
+    "estado": "en curso",
+    "release": "resume-schiphol_v2",
+    "pc": "NTCCLVRADADO044",
+    "fecha": "2026-12-16T14:46:57-03:00"
   }
 }

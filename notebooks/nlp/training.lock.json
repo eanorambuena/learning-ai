@@ -1,13 +1,13 @@
 {
   "biscay_v3": {
-    "ultimo_tramo": 10,
-    "ultimo_subido": 10,
+    "ultimo_tramo": 31,
+    "ultimo_subido": 31,
     "total_tramos": 106,
-    "nota": "detenido en el tramo 10 para seguir en otro PC",
-    "estado": "en curso",
+    "nota": "detenido en el tramo 31 a pedido (LAPTOP-UKQQ2NP8)",
+    "estado": "pausado",
     "release": "resume-biscay_v3",
     "pc": "LAPTOP-UKQQ2NP8",
-    "fecha": "2026-12-15T23:09:40-03:00"
+    "fecha": "2026-12-16T00:30:38-03:00"
   },
   "schiphol": {
     "ultimo_tramo": 28,

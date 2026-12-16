@@ -78,6 +78,7 @@ tail -f X.log
 
 - `resume.make_callbacks(..., total=TOTAL_CHUNKS)` lo commitea y pushea **solo ese archivo** al lanzar (`en curso`) y al terminar `model.fit` (`terminado`, o `pausado` si se cortó con `STOP_AT_CHUNK`). En cada tramo solo actualiza la copia local, sin commit.
 - Al lanzar avisa si el modelo figura `en curso` en **otro** PC, para no entrenar lo mismo en dos lados. No bloquea, porque el lock puede estar viejo.
+- **Pausar sin matar el proceso**: `python -m nlp_lib.resume parar <modelo>` (desde `notebooks/nlp`) crea `checkpoints/<modelo>/STOP`. Al cerrar el tramo en curso, `model.fit` termina limpio: espera la subida, marca `pausado` y papermill guarda el notebook completo. Matar el proceso puede dejar el `.ipynb` truncado si papermill justo lo está escribiendo. Solo aplica a los entrenamientos lanzados después de este cambio. Para retomar, se vuelve a correr el mismo comando.
 - Si el proceso se mata o se cae, Keras no avisa: marcarlo a mano desde `notebooks/nlp`, que toma el tramo del release:
 
   ```bash

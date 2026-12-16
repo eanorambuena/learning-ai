@@ -267,6 +267,11 @@ def check_lock(name, path=LOCK_FILE):
     return e
 
 
+def stop_file(name):
+    """Archivo que pide pausar `name` al final del tramo en curso (relativo a notebooks/nlp)."""
+    return os.path.join('checkpoints', name, 'STOP')
+
+
 def make_callbacks(keras, name, backup_dir, sync=True, total=None):
     """BackupAndRestore (cada tramo) + subida al release + training.lock.json.
     `total` = tramos de la corrida completa (TOTAL_CHUNKS): distingue 'terminado' de 'pausado'
@@ -298,6 +303,13 @@ def make_callbacks(keras, name, backup_dir, sync=True, total=None):
             # solo local, sin commit: si se corta a la fuerza, `pausado` lo commitea con el tramo real
             _lock(update_lock, name, 'en curso', push=False, ultimo_tramo=epoch + 1,
                   ultimo_subido=rs.last_uploaded_epoch)
+            # propio: pausa segura. `python -m nlp_lib.resume parar <modelo>` crea STOP; al cerrar el tramo,
+            # model.fit termina limpio (on_train_end espera la subida y marca 'pausado') y papermill guarda el
+            # notebook entero. Matar el proceso puede truncar el .ipynb si justo lo está escribiendo.
+            if os.path.exists(stop_file(name)):
+                os.remove(stop_file(name))
+                print(f'\n[parar] STOP encontrado: pausa segura al final del tramo {epoch + 1}', flush=True)
+                self.model.stop_training = True
         def on_train_end(self, logs=None):
             if sync:
                 rs.wait()   # que la última subida termine antes de declarar el estado
@@ -325,6 +337,7 @@ def _release_epoch(name):
 if __name__ == '__main__':
     # Desde notebooks/nlp:  python -m nlp_lib.resume pausado|fallido|terminado|en_curso <modelo> [nota]
     #                       python -m nlp_lib.resume ver
+    #                       python -m nlp_lib.resume parar <modelo>   (pausa segura al final del tramo)
     import sys
     args = sys.argv[1:]
     if not args or args[0] == 'ver':
@@ -332,6 +345,10 @@ if __name__ == '__main__':
             print(f'{k:22s} {v.get("estado", "?"):10s} tramo {v.get("ultimo_tramo")}/{v.get("total_tramos")} '
                   f'(subido {v.get("ultimo_subido")}) en {v.get("pc")} · {v.get("fecha")}'
                   + (f' · {v["nota"]}' if v.get('nota') else ''))
+        sys.exit(0)
+    if args[0] == 'parar':   # pausa segura: el entrenamiento se detiene solo al cerrar (y subir) el tramo en curso
+        open(stop_file(args[1]), 'w').close()
+        print(f'{stop_file(args[1])} creado: {args[1]} se pausará al final del tramo en curso (≤1000 steps).')
         sys.exit(0)
     estado, name = args[0].replace('_', ' '), args[1]
     assert estado in ('pausado', 'fallido', 'terminado', 'en curso'), estado

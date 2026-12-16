@@ -67,7 +67,8 @@ tail -f X.log
 
 **Modelos nuevos (desde Florianópolis v5-ES y Biscay v2): `nlp_lib/resume.py`.** Reanudación exacta, desde cualquier PC:
 
-- Un tramo de Keras = **1000 steps** en todos los modelos. Al final de cada tramo `BackupAndRestore` guarda pesos + AdamW + epoch en `checkpoints/<modelo>/backup`, y en segundo plano se sube troceado (shards < 100 MB) al GitHub Release `resume-<modelo>` (reemplaza al anterior: el repo no crece). Si una subida sigue en curso, se salta esa.
+- Un tramo de Keras = **1000 steps** en todos los modelos. Al final de cada tramo `BackupAndRestore` guarda pesos + AdamW + epoch en `checkpoints/<modelo>/backup`, y en segundo plano se sube troceado (shards < 100 MB) al GitHub Release `resume-<modelo>` (no va al repo: el repo no crece). Si una subida sigue en curso, se salta esa.
+- **El release guarda todos los tramos** (`<modelo>_eN.partK.h5` de cada N), y así se quiere: cada uno es un punto de restauración. `meta.json` apunta siempre al último completo, que es el que se usa al retomar. `ReleaseSync._delete_old` intenta borrar los anteriores, pero dentro del entrenamiento `gh` suele devolver vacío al listar el release (`no se pudieron borrar shards viejos`) y no borra nada: no es un error y no afecta la subida. No arreglarlo ni borrar tramos a mano sin preguntar.
 - Al lanzar, se usa el checkpoint **más nuevo** entre el backup local y el del release. Basta volver a correr el mismo comando, en este u otro PC (con `gh` autenticado).
 - Los datos dependen solo del step: orden fijo (`SCHEDULE`) y desplazamientos aleatorios con semilla fija + step (`tf.random.stateless_uniform`). Retomar da los mismos batches que sin corte.
 - Probado en CPU (corte a mitad de tramo, otro PC sin backup, PC con backup viejo): pesos finales idénticos a la corrida sin corte (diferencia 0.0).

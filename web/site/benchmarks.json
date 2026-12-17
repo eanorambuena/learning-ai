@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-16",
+ "generated": "2026-12-17",
  "datasets": {
   "test": {
    "name": "WikiText-103 test (oficial)",
@@ -806,6 +806,54 @@
    "sciq_acc_norm": 0.55,
    "sciq": 0.637,
    "commonsense": 0.45813
+  },
+  {
+   "id": "schiphol_v2",
+   "title": "Schiphol v2",
+   "kind": "bpe",
+   "family": "Schiphol",
+   "version": 2,
+   "params": 175696512,
+   "window": 256,
+   "train_chars": 2918000000.0,
+   "test_bpb": 1.07028,
+   "test_token_ppl": 16.63939,
+   "test_acc": 0.44994,
+   "fineweb_acc": 0.41731,
+   "fineweb_bpb": 1.11645,
+   "blimp_covered": 0.7832,
+   "blimp": 0.76999,
+   "blimp_terms": {
+    "anaphor_agreement": 0.969,
+    "argument_structure": 0.7812857142857143,
+    "binding": 0.7282142857142857,
+    "control_raising": 0.7636,
+    "determiner_noun_agreement": 0.92175,
+    "ellipsis": 0.819,
+    "filler_gap_dependency": 0.7341428571428571,
+    "irregular_forms": 0.921,
+    "island_effects": 0.651125,
+    "npi_licensing": 0.626,
+    "quantifiers": 0.7125,
+    "s-selection": 0.7995,
+    "subject_verb_agreement": 0.8723333333333333
+   },
+   "lambada_acc": 0.16165,
+   "lambada_acc_covered": 0.15924,
+   "lambada_ppl": 293.28162,
+   "hellaswag_acc": 0.27146,
+   "hellaswag_acc_norm": 0.27704,
+   "hellaswag": 0.27704,
+   "piqa_acc": 0.56692,
+   "piqa_acc_norm": 0.5691,
+   "piqa": 0.5691,
+   "arc_easy_acc": 0.40109,
+   "arc_easy_acc_norm": 0.38342,
+   "arc_easy": 0.40109,
+   "sciq_acc": 0.65,
+   "sciq_acc_norm": 0.544,
+   "sciq": 0.65,
+   "commonsense": 0.47431
   }
  ]
 }

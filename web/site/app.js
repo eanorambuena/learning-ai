@@ -205,7 +205,7 @@ async function run() {
 // ---------- gráficos de benchmarks ----------
 const FAMILIES = [  // [nombre, clase de color]: orden fijo, del más antiguo al más nuevo
   ['Word2Vec', 's1'], ['RNN', 's2'], ['Self-attention', 's3'], ['Santiago', 's4'],
-  ['Andes', 's5'], ['Ezeiza', 's6'], ['Florianópolis', 's7'], ['Biscay', 's8'],
+  ['Andes', 's5'], ['Ezeiza', 's6'], ['Florianópolis', 's7'], ['Biscay', 's8'], ['Schiphol', 's9'],
 ];
 // forma por familia (segunda codificación además del color), trazos relativos al centro
 const SHAPES = [
@@ -217,6 +217,7 @@ const SHAPES = [
   'm-2.3,-7h4.6v4.7h4.7v4.6h-4.7v4.7h-4.6v-4.7h-4.7v-4.6h4.7z', // cruz
   'm0,-7.5l2.2,4.5l5,0.7l-3.6,3.5l0.9,5l-4.5,-2.4l-4.5,2.4l0.9,-5l-3.6,-3.5l5,-0.7z', // estrella
   'm-7,-3h14v6h-14z',                       // barra
+  'm-6.5,-3.75l6.5,-3.75l6.5,3.75v7.5l-6.5,3.75l-6.5,-3.75z', // hexágono
 ];
 const MARK_SCALE = 0.6;  // formas más chicas para no tapar la posición exacta del punto
 const familyOf = m => { const f = FAMILIES.find(([n]) => n === m.family); return f && [f[0], f[0], f[1]]; };
@@ -373,7 +374,8 @@ function roadmapChart(box, models) {
   // etiqueta = familia (el modelo exacto va en el tooltip y la tabla); posición fija por familia para que no choquen
   const LABEL_POS = {
     'Word2Vec': [11, 4, 'start'], 'RNN': [11, 16, 'start'], 'Self-attention': [-11, -6, 'end'],
-    'Santiago': [11, 12, 'start'], 'Andes': [-11, 4, 'end'], 'Ezeiza': [11, 14, 'start'], 'Florianópolis': [-11, -6, 'end'], 'Biscay': [11, -6, 'start'],
+    'Santiago': [11, 12, 'start'], 'Andes': [-11, 4, 'end'], 'Ezeiza': [11, 14, 'start'], 'Florianópolis': [-11, -6, 'end'], 'Biscay': [-11, -6, 'end'],
+    'Schiphol': [0, 20, 'middle'],
   };
   best.forEach(m => {
     const fi = FAMILIES.findIndex(([k]) => k === m.family);
@@ -383,7 +385,7 @@ function roadmapChart(box, models) {
   fut.forEach(f => {
     const fi = FAMILIES.findIndex(([k]) => k === f.family);
     add(fi >= 0 ? FAMILIES[fi][1] : '', fi >= 0 ? SHAPES[fi] : 'm-6,0a6,6 0 1,0 12,0a6,6 0 1,0 -12,0', X(f.params), Y(f.y), false,
-      `${f.title} ~${f.y.toFixed(0)}%`, `<b>${esc(f.title)}</b> (${f.status})<br>~${(f.params / 1e6).toFixed(0)}M params · BLiMP proyectado ~${f.y.toFixed(1)}%<br>${esc(f.spec)}`);
+      `${f.title} ~${f.y.toFixed(0)}%`, `<b>${esc(f.title)}</b> (${f.status})<br>~${(f.params / 1e6).toFixed(0)}M params · BLiMP proyectado ~${f.y.toFixed(1)}%<br>${esc(f.spec)}`, [0, -12, 'middle']);
   });
   box.appendChild(svg);
   const rows = [...best.map(m => [m.family, m.title, m.params, `${(100 * m.blimp_covered).toFixed(1)}%`, 'entrenado']),

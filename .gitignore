@@ -5,3 +5,7 @@ __pycache__/
 # modelos TF.js generados (los construye GitHub Actions)
 web/site/models/
 notebooks/nlp/checkpoints/*/tokens_cache*.npz
+
+# Pesos finales de los modelos nuevos (desde Schiphol v2): van al release weights-<modelo>, no al repo
+# (python -m nlp_lib.resume publicar/bajar). Los shards ya commiteados de modelos anteriores siguen versionados.
+notebooks/nlp/checkpoints/**/*_noopt.part*.h5

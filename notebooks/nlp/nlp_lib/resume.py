@@ -3,8 +3,12 @@
 Idea:
 - Un "tramo" de Keras = CHUNK_STEPS steps (1000 para todos los modelos). BackupAndRestore guarda
   pesos + AdamW + epoch al final de cada tramo en checkpoints/<modelo>/backup (local).
-- Ese backup se sube troceado a un GitHub Release `resume-<modelo>` en segundo plano (reemplaza
-  el anterior: no crece el repo). Desde otro PC, o si se perdió el disco, se baja y se retoma igual.
+- Ese backup se sube troceado a un GitHub Release `resume-<modelo>` en segundo plano (no va al repo).
+  El release guarda TODOS los tramos (puntos de restauración y respaldo): nunca se borran solos.
+  Solo los modelos que ya no se usan (p. ej. Schiphol v1, fallido) se podan a mano con
+  `python -m nlp_lib.resume podar <modelo>`, que deja los últimos KEEP_CHUNKS tramos. GitHub admite
+  como máximo 1000 archivos por release (~40 tramos de 25 shards): pasado eso, la subida falla y el
+  backup local sigue al día. Desde otro PC se baja el último (meta.json) y se retoma igual.
 - Los datos dependen solo del step (orden fijo + aleatorio stateless por step), así que retomar
   da exactamente los mismos batches que sin corte.
 """
@@ -14,6 +18,7 @@ import h5py
 
 CHUNK_STEPS = 1000
 SHARD_BYTES = 90 * 2**20  # < 100 MB (sirve también para git)
+KEEP_CHUNKS = 10          # tramos que deja `podar` (a mano, solo en modelos que ya no se usan)
 
 
 def save_sharded(src_h5, out_dir, prefix, keep_optimizer=True, shard_bytes=SHARD_BYTES):
@@ -76,12 +81,104 @@ def _gh(*args, check=True):
     return subprocess.run(['gh', *args], capture_output=True, text=True, check=check)
 
 
+def _remote_slug():
+    """owner/repo de `origin` (gh api no siempre deduce {owner}/{repo} dentro del entrenamiento)."""
+    url = subprocess.run(['git', 'remote', 'get-url', 'origin'], capture_output=True, text=True).stdout.strip()
+    return url.split('github.com')[-1].lstrip(':/').removesuffix('.git')
+
+
+def release_assets(tag):
+    """[{name, apiUrl}] de todos los archivos del release `tag`."""
+    err = ''
+    for _ in range(2):
+        r = _gh('release', 'view', tag, '--json', 'assets', check=False)
+        try:
+            assets = json.loads(r.stdout)['assets']
+            if assets:
+                return assets
+        except (ValueError, KeyError):
+            err = (r.stderr or '').strip()[:300]
+    r = _gh('api', '--paginate', f'repos/{_remote_slug()}/releases/tags/{tag}',
+            '--jq', '.assets[] | {name: .name, apiUrl: .url}', check=False)
+    if r.returncode == 0:
+        return [json.loads(line) for line in r.stdout.splitlines() if line.strip()]
+    raise RuntimeError(f'no se pudo listar {tag}: rc={r.returncode} stderr={(r.stderr or err).strip()[:300]!r}')
+
+
+def _asset_chunk(name):
+    """Tramo de un shard `<modelo>_e<N>.part<K>.h5`, o None si el archivo no es un shard."""
+    if name == 'meta.json' or '_e' not in name:
+        return None
+    try:
+        return int(name.rsplit('_e', 1)[1].split('.')[0])
+    except ValueError:
+        return None
+
+
+def prune_release(tag, keep=KEEP_CHUNKS, upto=None, dry_run=False):
+    """Deja en el release `tag` solo los shards de los últimos `keep` tramos (hasta `upto`, si se da) y borra
+    los anteriores. meta.json y los archivos que no son shards no se tocan. Devuelve (borrados, conservados)."""
+    assets = release_assets(tag)
+    chunks = sorted({c for a in assets if (c := _asset_chunk(a['name'])) is not None and (upto is None or c <= upto)})
+    kept = chunks[-keep:] if keep > 0 else []
+    old = set(chunks) - set(kept)
+    doomed = [a for a in assets if _asset_chunk(a['name']) in old]
+    if not dry_run:
+        for a in doomed:
+            _gh('api', '-X', 'DELETE', a['apiUrl'], check=False)   # apiUrl = .../releases/assets/<id numérico>
+    return sorted(old), kept
+
+
+def weights_tag(name):
+    """Release con los pesos finales de un modelo (no van al repo: el .git ya pesa ~2.7 GB)."""
+    return f'weights-{name}'
+
+
+def publish_weights(name, ckpt_dir):
+    """Sube los pesos finales de `name` al release `weights-<name>`: los shards sin optimizador
+    (`<name>_best_noopt.partK.h5`, los que usan el notebook 29 y la web), el mejor checkpoint con AdamW
+    troceado (`<name>_best.partK.h5`, para seguir entrenando), tokenizer.json y val_log.json."""
+    tag = weights_tag(name)
+    noopt = sorted(f for f in os.listdir(ckpt_dir) if f.startswith(f'{name}_best_noopt.part') and f.endswith('.h5'))
+    assert noopt, f'no hay {name}_best_noopt.part*.h5 en {ckpt_dir}'
+    files = [os.path.join(ckpt_dir, f) for f in noopt]
+    files += [os.path.join(ckpt_dir, f) for f in ('tokenizer.json', 'val_log.json') if os.path.exists(os.path.join(ckpt_dir, f))]
+    stage = tempfile.mkdtemp(prefix=f'{name}_pub_')
+    try:
+        best = os.path.join(ckpt_dir, f'{name}_best.weights.h5')
+        if os.path.exists(best):
+            files += save_sharded(best, stage, f'{name}_best', keep_optimizer=True)
+        if _gh('release', 'view', tag, check=False).returncode != 0:
+            _gh('release', 'create', tag, '--title', f'Pesos {name}',
+                '--notes', f'Pesos finales de {name}. `{name}_best_noopt.partK.h5`: sin optimizador (benchmark y web). '
+                           f'`{name}_best.partK.h5`: mejor checkpoint con AdamW. Unir con nlp_lib.resume.merge_shards.')
+        for i in range(0, len(files), 10):
+            _gh('release', 'upload', tag, *files[i:i + 10], '--clobber')
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+    names = {a['name'] for a in release_assets(tag)}
+    missing = [os.path.basename(f) for f in files if os.path.basename(f) not in names]
+    assert not missing, f'faltan en {tag}: {missing}'
+    return sorted(names)
+
+
+def fetch_weights(name, ckpt_dir):
+    """Baja de `weights-<name>` los shards sin optimizador si no están en `ckpt_dir`. True si quedan disponibles."""
+    have = [f for f in os.listdir(ckpt_dir) if f.startswith(f'{name}_best_noopt.part')] if os.path.isdir(ckpt_dir) else []
+    if have:
+        return True
+    os.makedirs(ckpt_dir, exist_ok=True)
+    r = _gh('release', 'download', weights_tag(name), '-p', f'{name}_best_noopt.part*.h5', '-D', ckpt_dir,
+            '--skip-existing', check=False)
+    return r.returncode == 0
+
+
 class ReleaseSync:
     """Sube el backup local (pesos + AdamW + epoch) troceado a un GitHub Release, en segundo plano.
 
     Si una subida sigue en curso cuando llega el siguiente tramo, se salta esa (el backup local
-    sí se escribe siempre). El release queda siempre con un solo checkpoint completo: se sube
-    primero los shards nuevos y al final el meta.json que los declara.
+    sí se escribe siempre). Se suben primero los shards nuevos y al final el meta.json que los
+    declara. No se borra ningún tramo: el release es el respaldo de todo el entrenamiento.
     """
 
     def __init__(self, name, backup_dir, enabled=True):
@@ -112,39 +209,15 @@ class ReleaseSync:
             _gh('release', 'upload', self.tag, mp, '--clobber')   # meta al final: declara el checkpoint completo
             self.last_uploaded_epoch = epoch
             print(f'\n[release] tramo {epoch} subido a {self.tag} ({len(parts)} shards)', flush=True)
-            self._delete_old(epoch)
         except Exception as e:
             print(f'\n[release] fallo la subida del tramo {epoch}: {e}', flush=True)
         finally:
             shutil.rmtree(stage, ignore_errors=True)
 
     def _assets(self):
-        """[{name, url/id}] del release. `gh api repos/{owner}/{repo}/...` a veces devuelve vacío dentro del
-        entrenamiento (Biscay v2: tramos 25-36), así que se usa `gh release view --json` y se reintenta."""
-        for _ in range(3):
-            r = _gh('release', 'view', self.tag, '--json', 'assets', check=False)
-            try:
-                return json.loads(r.stdout)['assets']
-            except (ValueError, KeyError):
-                err = (r.stderr or '').strip()[:300]
-        raise RuntimeError(f'no se pudo listar {self.tag}: rc={r.returncode} stderr={err!r}')
-
-    def _delete_old(self, epoch):
-        """Borra shards de tramos ANTERIORES a `epoch` (nunca los de un tramo igual o más nuevo: otra subida
-        podría estar en curso). El gh de WSL no tiene delete-asset: se borra por API con su apiUrl."""
-        try:
-            for a in self._assets():
-                name = a['name']
-                if name == 'meta.json' or '_e' not in name:
-                    continue
-                try:
-                    e = int(name.rsplit('_e', 1)[1].split('.')[0])
-                except ValueError:
-                    continue
-                if e < epoch:
-                    _gh('api', '-X', 'DELETE', a['apiUrl'], check=False)   # apiUrl = .../releases/assets/<id numérico>
-        except Exception as e:
-            print(f'\n[release] no se pudieron borrar shards viejos de {self.tag}: {e}', flush=True)
+        """[{name, apiUrl}] del release. `gh release view --json` falla con releases grandes (devolvía vacío con
+        rc=0: Biscay v2, Schiphol v2), así que se reintenta y se cae a `gh api --paginate` (100 por página)."""
+        return release_assets(self.tag)
 
     def after_backup(self, epoch):
         if not self.enabled:
@@ -338,8 +411,27 @@ if __name__ == '__main__':
     # Desde notebooks/nlp:  python -m nlp_lib.resume pausado|fallido|terminado|en_curso <modelo> [nota]
     #                       python -m nlp_lib.resume ver
     #                       python -m nlp_lib.resume parar <modelo>   (pausa segura al final del tramo)
+    #                       python -m nlp_lib.resume publicar <modelo>   (pesos finales -> release weights-<modelo>)
+    #                       python -m nlp_lib.resume bajar <modelo>      (shards sin optimizador desde weights-<modelo>)
+    #                       python -m nlp_lib.resume podar <modelo> [--probar]   (deja los últimos KEEP_CHUNKS tramos;
+    #                       solo para modelos que ya no se usan, p. ej. schiphol)
     import sys
     args = sys.argv[1:]
+    if args and args[0] == 'publicar':   # pesos finales -> release weights-<modelo>
+        print(f'{weights_tag(args[1])}:', publish_weights(args[1], os.path.join('checkpoints', args[1])))
+        sys.exit(0)
+    if args and args[0] == 'bajar':      # shards sin optimizador desde weights-<modelo>
+        print('ok' if fetch_weights(args[1], os.path.join('checkpoints', args[1])) else 'no se pudo bajar')
+        sys.exit(0)
+    if args and args[0] == 'podar':
+        dry = '--probar' in args
+        names = [a for a in args[1:] if not a.startswith('--')]
+        for n in names:
+            old, kept = prune_release(f'resume-{n}', dry_run=dry)
+            verb = 'se borrarían' if dry else 'borrados'
+            print(f'resume-{n}: {verb} {len(old)} tramos ({old[0]}..{old[-1]})' if old else f'resume-{n}: nada que borrar',
+                  f'| quedan {kept[0]}..{kept[-1]}' if kept else '')
+        sys.exit(0)
     if not args or args[0] == 'ver':
         for k, v in read_lock().items():
             print(f'{k:22s} {v.get("estado", "?"):10s} tramo {v.get("ultimo_tramo")}/{v.get("total_tramos")} '

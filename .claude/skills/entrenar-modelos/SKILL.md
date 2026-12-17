@@ -17,6 +17,8 @@ Complementa `AGENTS.md`; manda AGENTS.md si algo choca, salvo donde se aclara ab
 | **Pausar de forma segura** (al final del tramo en curso; sin truncar el notebook) | `wsl.exe -e bash -c "source ~/tfenv/bin/activate && cd <repo>/notebooks/nlp && python -m nlp_lib.resume parar <modelo>"` (con `tfenv`: el python del sistema no tiene numpy) |
 | Unir shards de pesos (benchmark, inferencia) | `python .claude/skills/entrenar-modelos/scripts/merge_shards.py <carpeta> <prefijo> <salida.weights.h5>` |
 | **Mantener WSL vivo** (si se lanzó sin `resume.sh`; idempotente) | `bash .claude/skills/entrenar-modelos/scripts/keepalive.sh <notebook.ipynb>` |
+| **Publicar pesos finales** (release `weights-<modelo>`, no el repo) / bajarlos | `python -m nlp_lib.resume publicar <modelo>` / `bajar <modelo>` (desde `notebooks/nlp`, con `tfenv`) |
+| Podar un release `resume-` (**solo modelos que ya no se usan**, deja los últimos 10 tramos) | `python -m nlp_lib.resume podar <modelo> [--probar]` |
 | Pull / push | `scripts/fetch.sh` + `git rebase -q --autostash origin/main` / `scripts/push.sh` |
 
 El allocator de GPU (`TF_GPU_ALLOCATOR=cuda_malloc_async`) y el entorno `tfenv` ya los pone `run_notebook.sh`. **Ninguna ruta está fija**: `scripts/config.sh` deduce la raíz del repo de la ubicación de los scripts (sirve desde Git Bash con el repo en `C:\...`, desde Windows con el repo en `\\wsl.localhost\...` o desde WSL), la URL de `origin` y el entorno `tfenv` (venv `~/tfenv` o conda `~/miniconda`). Si en un PC algo no se detecta bien, sobrescribirlo en `.claude/skills/entrenar-modelos/.env` (ignorado por git): `WSL_DISTRO`, `WSL_REPO`, `REMOTE_URL`, `TFENV_ACTIVATE`.
@@ -80,7 +82,7 @@ nohup setsid bash .claude/skills/entrenar-modelos/scripts/run_notebook.sh 30_bis
 - **Push:** el SSH de Windows falla. Si `gh` está autenticado en WSL, `push.sh`/`fetch.sh` usan HTTPS con `gh`; si no, la URL de `origin` tal cual: `bash .claude/skills/entrenar-modelos/scripts/push.sh`. Imprime cuántos commits quedan sin subir: `0` = ok. Si no es 0, rebase sobre `origin/main` y reintentar.
 - **Qué se sube:**
   - el notebook con sus salidas;
-  - los pesos **sin optimizador**: `*_noopt.weights.h5`, o shards `*_noopt.partN.h5`;
+  - pesos: **desde Schiphol v2 no van al repo** sino al release `weights-<modelo>` (`python -m nlp_lib.resume publicar <modelo>`, con y sin optimizador). Antes: shards `*_noopt.partN.h5` en el repo;
   - `tokenizer.json`;
   - `resume/`.
 - **Qué nunca se sube:** `*.weights.h5` con optimizador, `backup/`, `*.log`, `*.pid` ni scripts temporales.

@@ -1,4 +1,4 @@
-"""Exporta los mejores modelos (Andes, Ezeiza, Florianópolis, Biscay) a TF.js.
+"""Exporta los mejores modelos (Andes, Ezeiza, Florianópolis, Biscay, Schiphol) a TF.js.
 
 Uso:  python web/export_models.py [--out web/site/models] [--only ezeiza_v4 florianopolis]
 Requiere: tensorflow y tensorflowjs (solo se usa su converter).
@@ -134,7 +134,19 @@ class SantiagoTransformer(keras.Model):
         return self.out(x)
 
 
+def fetch_release(d, stem):
+    """Pesos que no van al repo (desde Schiphol v2): se bajan del release weights-<modelo> con gh
+    (en CI, con GH_TOKEN). Solo si no hay ningún archivo local."""
+    if d.exists() and any(d.glob(f'{stem}_noopt.*')):
+        return
+    d.mkdir(parents=True, exist_ok=True)
+    subprocess.run(['gh', 'release', 'download', f'weights-{d.name}', '-p', f'{stem}_noopt.part*.h5', '-D', str(d),
+                    '--skip-existing'], check=False)
+
+
 def pick(d, stem):
+    if stem == f'{d.name}_best':
+        fetch_release(d, stem)
     for f in [d / f'{stem}_noopt.weights.h5', d / f'{stem}.weights.h5']:
         if f.exists():
             return f
@@ -168,6 +180,24 @@ def build_mini(vocab_size, window, name, weights, emb_dim=128, embed_dim=320, he
 def build_santiago(vocab_size, weights, **kw):
     m = SantiagoTransformer(vocab_size, **kw)
     m(np.zeros((1, 32), dtype=np.int32))
+    m.load_weights(str(weights))
+    return m
+
+
+def build_from_notebook(notebook, d, weights):
+    """Arquitecturas nuevas (Biscay v3: RoPE, RMSNorm, SwiGLU; Schiphol v2: + MoE): ejecuta las celdas de
+    hiperparámetros, `pos_encoding` y `model` del propio notebook, así la web usa exactamente su código (igual que
+    `nb_model` del notebook 29). En float32: no se ejecuta su celda de precisión mixta."""
+    cs = json.loads((ROOT / 'notebooks' / 'nlp' / notebook).read_text(encoding='utf-8'))['cells']
+    code = {c.get('id'): ''.join(c['source']) for c in cs}
+    par = next(''.join(c['source']) for c in cs if 'parameters' in (c['metadata'].get('tags') or []))
+    vs = len(json.load(open(CKPT / d / 'tokenizer.json', encoding='utf-8'))['model']['vocab'])
+    g = dict(np=np, tf=tf, keras=keras, layers=layers, os=os)
+    exec(par, g)
+    g.update(VOCAB_SIZE=vs, embedding_layer=layers.Embedding(vs, g['TOKEN_EMB_DIM'], name='bpe_embedding'))
+    exec(code['pos_encoding'], g)
+    exec(code['model'], g)   # construye `model` (y lo llama una vez)
+    m = g['model']
     m.load_weights(str(weights))
     return m
 
@@ -220,6 +250,13 @@ def specs():
             out.append(dict(id=d, title=title, role='Opus', tokens='bpe', window=256, fixed_window=False,
                             unk=None, tokenizer=tok,
                             make=lambda w=w, vs=vs, d=d, kw=kw: build_mini(vs, 256, d, w, **kw)))
+    for d, title, notebook in [('schiphol_v2', 'Schiphol v2', '37_schiphol_v2_38Mparams_moe.ipynb')]:
+        w = pick(CKPT / d, f'{d}_best')
+        tok = CKPT / d / 'tokenizer.json'
+        if w and tok.exists():
+            out.append(dict(id=d, title=title, role='Opus', tokens='bpe', window=256, fixed_window=False,
+                            unk=None, tokenizer=tok,
+                            make=lambda w=w, d=d, notebook=notebook: build_from_notebook(notebook, d, w)))
     return out
 
 

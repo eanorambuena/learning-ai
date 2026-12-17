@@ -100,10 +100,16 @@ tail -f X.log
 
 Si cambia la arquitectura (dims, capas, vocab), borrar `checkpoints/<modelo>/` antes de correr: los pesos viejos no cargan.
 
+### Releases: respaldo de tramos y pesos finales
+
+- `resume-<modelo>` guarda **todos** los tramos y no se borra nada de un modelo en uso. GitHub admite como máximo **1000 archivos por release** (~40 tramos de 25 shards); pasado eso, la subida falla y el backup local sigue al día. Solo los modelos que ya no se usan (p. ej. Schiphol v1) se podan a mano: `python -m nlp_lib.resume podar <modelo>` deja los últimos 10 tramos.
+- **Pesos finales (desde Schiphol v2) van al release `weights-<modelo>`, no al repo** (el `.git` ya pesa ~2.7 GB): `python -m nlp_lib.resume publicar <modelo>` sube los shards sin optimizador (`*_best_noopt.partK.h5`, benchmark y web), el mejor checkpoint con AdamW troceado, `tokenizer.json` y `val_log.json`. `.gitignore` excluye los `*_noopt.part*.h5` nuevos.
+- El notebook 29, `web/export_models.py` y el workflow `web.yml` bajan esos pesos solos si faltan (`python -m nlp_lib.resume bajar <modelo>`).
+
 ### Después de correr
 
 - Commitear el notebook con sus salidas y un mensaje con el resultado (p. ej. `feat: Florianópolis v3 run finished (val X.XXXX bits/byte)`).
-- Pesos: commitear solo la versión sin optimizador (`*_noopt.weights.h5`); los `.weights.h5` con optimizador y `backup/` no se suben.
+- Pesos: desde Schiphol v2, `python -m nlp_lib.resume publicar <modelo>` (release `weights-<modelo>`); al repo van el notebook, `runs/`, `tokenizer.json` y `val_log.json`. Modelos anteriores: se commiteaba solo la versión sin optimizador. Los `.weights.h5` con optimizador y `backup/` nunca van al repo.
 
 ## Entorno local: ASUS ROG Zephyrus G14 (RTX 3060 Laptop 6 GB) + WSL2
 

@@ -39,6 +39,9 @@ jobs:
           pip install --no-deps tensorflowjs==4.22.0 tensorflow_hub==0.16.1 tf_keras==2.22.0
 
       - name: Exportar modelos
+        # los pesos de los modelos nuevos (desde Schiphol v2) están en releases weights-<modelo>, no en el repo
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: python web/export_models.py
 
       - name: Smoke test del BPE en JS contra tokenizers

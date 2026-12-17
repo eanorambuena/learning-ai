@@ -128,7 +128,7 @@ Trucos y problemas ya resueltos. Si se descubre otro, agregarlo acá.
 WSL apaga la distro cuando en Windows no queda ningún `wsl.exe` abierto (`instanceIdleTimeout` de `.wslconfig`, 15 s por defecto), **aunque adentro haya procesos con `nohup setsid`**. Al cerrarse la sesión de Claude Code o la terminal, el entrenamiento muere a los pocos minutos sin dejar error en el log (ni `Traceback` ni `=== END`) y WSL borra `/tmp` al volver a arrancar. Pasó dos veces seguidas con Schiphol v2 (tramos 53 y 75); en los eventos de Windows (`Get-WinEvent -LogName System`) se ve `Hyper-V-VmSwitch` eliminando la NIC de la VM.
 
 - **Solución**: `.claude/skills/entrenar-modelos/scripts/keepalive.sh <notebook.ipynb>` abre en Windows un `wsl.exe` oculto, independiente de la sesión, que vive mientras corra el papermill de ese notebook y se cierra solo al terminar. `resume.sh` lo llama siempre; a mano solo si se lanzó sin `resume.sh`. `status.sh` muestra si está activo. Probado: se abre, no se duplica y se cierra solo.
-- Defensa de fondo (opcional, **preguntar antes**): `[general]` `instanceIdleTimeout=-1` en `%USERPROFILE%\.wslconfig` desactiva el apagado automático de la distro desde el próximo arranque de WSL.
+- Defensa de fondo: `[general]` `instanceIdleTimeout=-1` en `%USERPROFILE%\.wslconfig` desactiva el apagado automático de la distro desde el próximo arranque de WSL. **Ya configurado en el ThinkPad P16v (`NTCCLVRADADO044`, 2026-12-17).** En otro PC, preguntar antes de tocar `.wslconfig`. Se usan las dos defensas: el keepalive no depende de la configuración del PC.
 - Si igual se cae, no se pierde nada salvo el tramo en curso: relanzar con `resume.sh`, que retoma desde el backup local.
 
 ### Que el computador no se suspenda en entrenamientos largos

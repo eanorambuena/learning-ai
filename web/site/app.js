@@ -43,49 +43,46 @@ async function prefetch() {
   }
 }
 
-// Caché persistente de los archivos del modelo (Cache Storage), "stale-while-revalidate":
-// - si el archivo ya está guardado, se usa al instante (sin esperar a la red);
-// - en segundo plano se revalidan todos los archivos del modelo con su ETag (304 = sin descarga);
-// - si alguno cambió (modelo reexportado), se borra TODO lo guardado de ese modelo, para no mezclar shards de
-//   versiones distintas: la próxima visita lo baja completo de nuevo.
-const MODEL_CACHE = 'models-v1';
+// Caché persistente de los archivos del modelo (Cache Storage), direccionada por contenido:
+// - models.json trae el SHA-256 de cada archivo (lo calcula export_models.py); cada archivo se guarda con su hash
+//   en la clave (`…/archivo?h=<sha>`);
+// - si ya está guardado con ese hash, se usa sin preguntar nada a la red: un modelo se baja UNA vez por
+//   dispositivo, aunque haya deploys nuevos o el servidor cambie fechas o ETags;
+// - solo si el contenido cambió de verdad (otro hash: modelo reexportado distinto) se baja ese archivo, y se
+//   borran las copias viejas del mismo archivo.
+// Sin hashes en models.json (export antiguo) cae a la red normal.
+const MODEL_CACHE = 'models-v2';
 async function openCache() { try { return await caches.open(MODEL_CACHE); } catch { return null; } }   // sin Cache Storage (p. ej. http)
+Promise.resolve(window.caches?.delete('models-v1')).catch(() => {});   // caché anterior (por ETag): ya no se usa
+Promise.resolve(navigator.storage?.persist?.()).catch(() => {});      // que el navegador no borre los modelos al faltar espacio
 
-async function networkFetch(cache, url, init, hit) {
-  const etag = hit?.headers.get('ETag');
-  const res = await fetch(url, { ...init, cache: 'no-store', headers: etag ? { 'If-None-Match': etag } : {} });
-  if (res.status === 304 && hit) return { res: hit, changed: false };
-  if (res.ok) { await cache.put(url, res.clone()).catch(() => {}); return { res, changed: !!hit }; }
-  return { res: hit || res, changed: false };
-}
-
-function modelFetcher(base) {
-  const served = [];   // archivos servidos desde la caché: se revalidan después de cargar
-  const fetchFunc = async (url, init) => {
-    const cache = await openCache();
+function modelFetcher(meta) {
+  const hashes = meta.files || {};
+  return async (url, init) => {
+    const href = new URL(url, location.href);
+    const name = href.pathname.split('/').pop();
+    const sha = hashes[name];
+    const cache = sha && await openCache();
     if (!cache) return fetch(url, init);
-    const hit = await cache.match(url);
-    if (hit) { served.push(url); return hit; }
-    return (await networkFetch(cache, url, init)).res;
-  };
-  const revalidate = async () => {
-    const cache = await openCache();
-    if (!cache || !served.length) return;
-    try {
-      const results = await Promise.all(served.map(async u => (await networkFetch(cache, u, {}, await cache.match(u))).changed));
-      if (results.some(Boolean)) {
-        for (const req of await cache.keys()) if (new URL(req.url).pathname.includes('/' + base)) await cache.delete(req);
-        console.info('modelo actualizado en el servidor; se bajará completo en la próxima visita:', base);
+    const key = `${href.origin}${href.pathname}?h=${sha}`;
+    const hit = await cache.match(key);
+    if (hit) return hit;
+    const res = await fetch(key, { ...init, cache: 'no-store' });   // ?h= evita cualquier caché HTTP intermedia vieja
+    if (res.ok) {
+      for (const req of await cache.keys()) {   // copias de otra versión del mismo archivo
+        const u = new URL(req.url);
+        if (u.pathname === href.pathname && u.search !== `?h=${sha}`) await cache.delete(req);
       }
-    } catch { /* sin red: se queda lo guardado */ }
+      await cache.put(key, res.clone()).catch(() => {});
+    }
+    return res;
   };
-  return { fetchFunc, revalidate };
 }
 
 async function loadModel(meta) {
   setLoadState(meta, 'descargando…');
   const base = `models/${meta.id}/`;
-  const { fetchFunc: cachedFetch, revalidate } = modelFetcher(base);
+  const cachedFetch = modelFetcher(meta);
   const model = await tf.loadGraphModel(base + 'model.json', { fetchFunc: cachedFetch });
   let encode, decode;
   if (meta.tokens === 'bpe') {
@@ -107,7 +104,6 @@ async function loadModel(meta) {
     decode = ids => ids.map(i => words[i] ?? '<unk>').join(' ');
   }
   setLoadState(meta, 'listo');
-  revalidate();   // en segundo plano: no retrasa la carga
   return { meta, model, encode, decode };
 }
 

@@ -6,6 +6,8 @@ LOG=${1:-}
 in_wsl <<EOS
 echo '--- procesos (papermill/ipykernel) ---'
 pgrep -af 'papermill|ipykernel' | grep -v pgrep | cut -c1-120 || echo 'ninguno'
+echo '--- keepalive de WSL (wsl.exe oculto; sin él, el entrenamiento muere al cerrar la sesión) ---'
+pgrep -af '^sh -c while pgrep -f' | cut -c1-120 || echo 'NINGUNO: correr scripts/keepalive.sh <notebook>'
 echo '--- GPU ---'
 nvidia-smi --query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu,clocks.sm,clocks_throttle_reasons.active --format=csv,noheader 2>/dev/null
 echo '(ojo: en WSL memory.used puede decir 0 MiB aunque haya un entrenamiento: fiarse de utilization y de los procesos)'

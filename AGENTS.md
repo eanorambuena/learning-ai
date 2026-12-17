@@ -123,6 +123,14 @@ Trucos y problemas ya resueltos. Si se descubre otro, agregarlo acá.
 - `nvidia-smi` dentro de WSL a veces muestra `0 MiB` usados aunque haya un entrenamiento corriendo: no fiarse de eso para saber si la GPU está libre.
 - Con `bash -lc` sin activar el entorno (`source ~/miniconda/bin/activate tfenv`) TF no encuentra la GPU (`No matching devices found for 'GPU:0'`). papermill con `-k tfenv` sí la encuentra.
 
+### WSL se apaga y mata el entrenamiento al cerrar la sesión
+
+WSL apaga la distro cuando en Windows no queda ningún `wsl.exe` abierto (`instanceIdleTimeout` de `.wslconfig`, 15 s por defecto), **aunque adentro haya procesos con `nohup setsid`**. Al cerrarse la sesión de Claude Code o la terminal, el entrenamiento muere a los pocos minutos sin dejar error en el log (ni `Traceback` ni `=== END`) y WSL borra `/tmp` al volver a arrancar. Pasó dos veces seguidas con Schiphol v2 (tramos 53 y 75); en los eventos de Windows (`Get-WinEvent -LogName System`) se ve `Hyper-V-VmSwitch` eliminando la NIC de la VM.
+
+- **Solución**: `.claude/skills/entrenar-modelos/scripts/keepalive.sh <notebook.ipynb>` abre en Windows un `wsl.exe` oculto, independiente de la sesión, que vive mientras corra el papermill de ese notebook y se cierra solo al terminar. `resume.sh` lo llama siempre; a mano solo si se lanzó sin `resume.sh`. `status.sh` muestra si está activo. Probado: se abre, no se duplica y se cierra solo.
+- Defensa de fondo (opcional, **preguntar antes**): `[general]` `instanceIdleTimeout=-1` en `%USERPROFILE%\.wslconfig` desactiva el apagado automático de la distro desde el próximo arranque de WSL.
+- Si igual se cae, no se pierde nada salvo el tramo en curso: relanzar con `resume.sh`, que retoma desde el backup local.
+
 ### Que el computador no se suspenda en entrenamientos largos
 
 Windows suspendía el equipo por inactividad y cortaba el entrenamiento. Se desactivó suspender e hibernar por inactividad, enchufado y con batería (la tapa cerrada sí suspende, y la batería crítica hiberna, a propósito):

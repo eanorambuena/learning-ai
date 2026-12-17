@@ -21,15 +21,8 @@ nohup setsid bash "$WSL_REPO/.claude/skills/entrenar-modelos/scripts/run_noteboo
 sleep 8; pgrep -f 'papermill $NB' >/dev/null && echo 'Lanzado: notebooks/nlp/$LOG' || { echo 'ERROR: papermill no arrancó'; exit 1; }
 EOS
 
-# WSL apaga la VM (y mata el entrenamiento) cuando en Windows no queda ningún wsl.exe abierto, aunque haya
-# procesos con nohup/setsid adentro: pasa al cerrarse la sesión de Claude Code o la terminal. Se deja un wsl.exe
-# oculto en Windows, independiente de esta sesión, que vive mientras corra el papermill de este notebook.
-# '[p]apermill' evita que pgrep encuentre la línea de comandos del propio sh y nunca termine.
-NBPAT="[p]apermill.$NB"
-KEEP="while pgrep -f $NBPAT >/dev/null; do sleep 60; done"
-powershell.exe -NoProfile -Command "Start-Process wsl.exe -WindowStyle Hidden -ArgumentList '${WSL_DISTRO:+-d $WSL_DISTRO }-e sh -c \"$KEEP\"'" \
-  && echo "Keepalive de WSL: wsl.exe oculto en Windows mientras corra $NB" \
-  || echo "AVISO: no se pudo lanzar el keepalive de WSL; el entrenamiento muere si se cierran todas las sesiones de WSL"
+# Sin esto, WSL se apaga (y mata el entrenamiento) al cerrarse la sesión que lo lanzó: ver keepalive.sh
+bash "$S/keepalive.sh" "$NB" || true
 
 if [ -n "$CK" ] && [ "$NOCOMMIT" != "--no-commit" ]; then
   # Desde Claude Code, un '&' muere al terminar la llamada: el agente debe correr este loop con run_in_background.

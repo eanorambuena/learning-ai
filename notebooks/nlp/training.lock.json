@@ -22,10 +22,10 @@
   "schiphol_v2": {
     "ultimo_tramo": 25,
     "total_tramos": 106,
-    "estado": "pausado",
+    "estado": "en curso",
     "release": "resume-schiphol_v2",
     "pc": "NTCCLVRADADO044",
-    "fecha": "2026-12-16T18:08:02-03:00",
+    "fecha": "2026-12-17T09:18:41-03:00",
     "ultimo_subido": 25,
     "nota": "pausado en tramo 25 (el 26 se detuvo sin guardar)"
   }

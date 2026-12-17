@@ -29,11 +29,13 @@ function setLoadState(meta, text) {
 }
 
 // Precarga en segundo plano, de a uno y en pausa mientras se genera: primero los modelos marcados (los que el
-// usuario va a usar), después el resto; dentro de cada grupo, del más chico al más grande.
+// usuario va a usar), después el resto; dentro de cada grupo, del más nuevo al más viejo (models.json va del
+// más viejo al más nuevo), para no esperar a los modelos antiguos antes del bueno.
 async function prefetch() {
   const idle = () => new Promise(r => (window.requestIdleCallback || setTimeout)(r, { timeout: 2000 }));
   const checked = m => $(`input[value="${m.id}"]`)?.checked ? 0 : 1;
-  for (const meta of [...metas].sort((a, b) => checked(a) - checked(b) || a.params - b.params)) {
+  const age = new Map(metas.map((m, i) => [m.id, i]));
+  for (const meta of [...metas].sort((a, b) => checked(a) - checked(b) || age.get(b.id) - age.get(a.id))) {
     while (running) await new Promise(r => setTimeout(r, 500));
     await idle();
     try {

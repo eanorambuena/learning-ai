@@ -28,21 +28,33 @@ function setLoadState(meta, text) {
   if (el) el.textContent = text;
 }
 
-// Precarga en segundo plano, de a uno y en pausa mientras se genera: primero los modelos marcados (los que el
-// usuario va a usar), después el resto; dentro de cada grupo, del más nuevo al más viejo (models.json va del
-// más viejo al más nuevo), para no esperar a los modelos antiguos antes del bueno.
+// Precarga en segundo plano, en pausa mientras se genera: primero los modelos marcados (los que el usuario va a
+// usar), después el resto; dentro de cada grupo, del más nuevo al más viejo (models.json va del más viejo al más
+// nuevo, y los nuevos son los más pesados): el bueno empieza a bajar de inmediato y los chicos van al final.
+// Con conexión rápida (Network Information API: ≥ 10 Mbps y sin ahorro de datos) baja varios a la vez;
+// si no (celular, ahorro de datos o un navegador que no informa la velocidad), de a uno.
+function prefetchConcurrency() {
+  const c = navigator.connection;
+  if (!c || c.saveData || !c.downlink) return 1;
+  return c.downlink >= 10 ? 3 : 1;
+}
+
 async function prefetch() {
   const idle = () => new Promise(r => (window.requestIdleCallback || setTimeout)(r, { timeout: 2000 }));
   const checked = m => $(`input[value="${m.id}"]`)?.checked ? 0 : 1;
   const age = new Map(metas.map((m, i) => [m.id, i]));
-  for (const meta of [...metas].sort((a, b) => checked(a) - checked(b) || age.get(b.id) - age.get(a.id))) {
-    while (running) await new Promise(r => setTimeout(r, 500));
-    await idle();
-    try {
-      const entry = await load(meta);
-      if (!entry.warm) { await candidates(entry, [0], 1); entry.warm = true; }   // compila los shaders de WebGL una vez
-    } catch (e) { console.warn('precarga', meta.id, e); setLoadState(meta, 'error al precargar'); }
-  }
+  const queue = [...metas].sort((a, b) => checked(a) - checked(b) || age.get(b.id) - age.get(a.id));
+  const worker = async () => {
+    for (let meta; (meta = queue.shift());) {
+      while (running) await new Promise(r => setTimeout(r, 500));
+      await idle();
+      try {
+        const entry = await load(meta);
+        if (!entry.warm) { await candidates(entry, [0], 1); entry.warm = true; }   // compila los shaders de WebGL una vez
+      } catch (e) { console.warn('precarga', meta.id, e); setLoadState(meta, 'error al precargar'); }
+    }
+  };
+  await Promise.all(Array.from({ length: prefetchConcurrency() }, worker));
 }
 
 // Caché persistente de los archivos del modelo (Cache Storage), direccionada por contenido:

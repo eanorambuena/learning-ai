@@ -197,9 +197,44 @@ def build_from_notebook(notebook, d, weights):
     g.update(VOCAB_SIZE=vs, embedding_layer=layers.Embedding(vs, g['TOKEN_EMB_DIM'], name='bpe_embedding'))
     exec(code['pos_encoding'], g)
     exec(code['model'], g)   # construye `model` (y lo llama una vez)
+    if 'MoESwiGLU' in g:
+        g['MoESwiGLU'].call = moe_call_matmul
     m = g['model']
     m.load_weights(str(weights))
     return m
+
+
+def moe_call_matmul(self, x, training=False):
+    """MoESwiGLU.call del notebook 37 con matmul por lotes en vez de tf.einsum, solo para exportar a la web.
+
+    Misma cuenta y mismos pesos. TF.js resuelve einsum multiplicando los dos tensores expandidos a TODAS las
+    dimensiones y recién después suma: 'btec,btd->becd' con T = C = 256, E = 8, d = 640 crea un intermedio de
+    1·256·8·256·640 floats = 1.3 GB, y el navegador falla al precargar. Con matmul el más grande es (E, C, ff).
+    En evaluación C = T (ningún token se descarta), igual que el original. Sin las pérdidas auxiliares (solo
+    sirven para entrenar)."""
+    E, d = self.num_experts, self.embed_dim
+    B, T = tf.shape(x)[0], tf.shape(x)[1]
+    probs = tf.nn.softmax(self.router(tf.cast(x, tf.float32)), axis=-1)
+    expert = tf.argmax(probs, axis=-1, output_type=tf.int32)
+    gate = tf.reduce_max(probs, axis=-1)
+    mask = tf.one_hot(expert, E, dtype=tf.float32)
+    if training:
+        C = tf.cast(tf.math.ceil(self.capacity_factor * tf.cast(T, tf.float32) / E), tf.int32)
+    else:
+        C = T
+    pos = (tf.cumsum(mask, axis=1) - 1.0) * mask
+    keep = mask * tf.cast(pos < tf.cast(C, tf.float32), tf.float32)
+    slot = tf.one_hot(tf.cast(tf.reduce_sum(pos * keep, -1), tf.int32), C, dtype=tf.float32)
+    dispatch = tf.reshape(keep[..., None] * slot[:, :, None, :], (B, T, E * C))   # (B, T, E·C) 0/1
+    combine = dispatch * gate[..., None]
+
+    cd = self.compute_dtype
+    xin = tf.matmul(tf.cast(dispatch, cd), tf.cast(x, cd), transpose_a=True)        # (B, E·C, d) = einsum btec,btd->becd
+    xin = tf.reshape(tf.transpose(tf.reshape(xin, (B, E, C, d)), [1, 0, 2, 3]), (E, B * C, d))   # (E, B·C, d)
+    h = tf.nn.silu(tf.matmul(xin, tf.cast(self.w1, cd))) * tf.matmul(xin, tf.cast(self.w3, cd))  # (E, B·C, f)
+    out = tf.matmul(h, tf.cast(self.w2, cd))                                          # (E, B·C, d)
+    out = tf.reshape(tf.transpose(tf.reshape(out, (E, B, C, d)), [1, 0, 2, 3]), (B, E * C, d))   # (B, E·C, d)
+    return tf.matmul(tf.cast(combine, cd), out)                                       # (B, T, d) = einsum btec,becd->btd
 
 
 # ---------- qué se exporta ----------

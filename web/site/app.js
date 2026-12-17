@@ -326,7 +326,8 @@ function barPanel(box, models, { title, note, key, fmt, zoom, minBetter }) {
 
 // próximos modelos del roadmap (README, fases 2–3): params calculados con sus dims
 const FUTURE = [
-  { title: 'Schiphol (Transformer Base)', params: 63e6, spec: '768 dims × 8 capas · ~1.3B tokens', status: 'planeado' },
+  { title: 'Schiphol v1 (Transformer Base)', family: 'Schiphol', params: 63e6, spec: '768 dims × 8 capas · ~1.3B tokens',
+    status: 'detenido (loss estancada en ~6,0); se relanza con warmup 2000 y LR ~5e-4' },
 ];
 
 function roadmapChart(box, models) {

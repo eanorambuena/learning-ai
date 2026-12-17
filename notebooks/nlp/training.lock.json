@@ -20,13 +20,13 @@
     "fecha": "2026-12-15T18:07:20-03:00"
   },
   "schiphol_v2": {
-    "ultimo_tramo": 52,
+    "ultimo_tramo": 74,
     "total_tramos": 106,
     "estado": "en curso",
     "release": "resume-schiphol_v2",
     "pc": "NTCCLVRADADO044",
-    "fecha": "2026-12-17T12:18:49-03:00",
-    "ultimo_subido": 40,
+    "fecha": "2026-12-17T14:39:34-03:00",
+    "ultimo_subido": null,
     "nota": "pausado en tramo 25 (el 26 se detuvo sin guardar)"
   }
 }

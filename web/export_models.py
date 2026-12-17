@@ -9,7 +9,7 @@ Para cada modelo:
   3. llama a tensorflowjs_converter (graph model, pesos en float16 para pesar la mitad);
   4. copia el vocabulario (palabras) o el tokenizer.json (BPE) al lado.
 """
-import argparse, json, os, pathlib, shutil, subprocess, sys, tempfile
+import argparse, hashlib, json, os, pathlib, shutil, subprocess, sys, tempfile
 
 os.environ.setdefault('CUDA_VISIBLE_DEVICES', '')   # CPU: no molestar a la GPU
 os.environ.setdefault('TF_CPP_MIN_LOG_LEVEL', '2')
@@ -306,6 +306,13 @@ def export(spec, out_dir, quantize=True):
     meta['params'] = params
     # logits de referencia para ids 1..32: la web puede comparar y verificar la conversión
     meta['check'] = {'ids': list(range(1, 33)), 'top5': [int(i) for i in np.argsort(ref)[-5:][::-1]]}
+    # el converter escribe las claves de model.json en orden distinto en cada corrida (mismo contenido):
+    # se reescribe ordenado para que salga idéntico byte a byte y su hash no cambie entre deploys
+    mj = dst / 'model.json'
+    mj.write_text(json.dumps(json.loads(mj.read_text(encoding='utf-8')), sort_keys=True, separators=(',', ':')), encoding='utf-8')
+    # SHA-256 de cada archivo: la web guarda cada uno con su hash y no lo vuelve a bajar mientras no cambie,
+    # aunque haya deploys nuevos (no depende de fechas ni ETags del servidor)
+    meta['files'] = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(dst.iterdir()) if f.is_file()}
     return meta
 
 

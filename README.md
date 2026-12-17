@@ -179,8 +179,8 @@ Cada familia nueva toma el **siguiente nombre de esta lista**, en orden (no se i
 | 2 | Andes | entrenado (v1–v4; antes "Santiago") |
 | 3 | Ezeiza | entrenado |
 | 4 | Florianópolis | entrenado (v1–v5, v5-ES) |
-| 5 | Biscay | v1 entrenado (antes "Schipol"); v2 con *annealing* |
-| 6 | Schiphol | planeado: Transformer Base (~63M) |
+| 5 | Biscay | v1 entrenado (antes "Schipol"); v2 con *annealing*; v3 con RoPE + RMSNorm + SwiGLU |
+| 6 | Schiphol | v1 fallido (loss estancada); v2 = Biscay v3 + MoE (8 expertos top-1) entrenado |
 | 7 | Eindhoven | futuro |
 | 8 | Maastricht | futuro |
 
@@ -228,7 +228,9 @@ Mismo esqueleto que Florianópolis v5 (BPE 8192, contexto 256, pre-norm, tabla d
 |--------|----------|--------|-----|--------|-----|-------|--------|-------|----------------|---------------------|--------|
 | **Biscay v1** | 30_biscay38Mparams_wiki_fineweb | **~38M** | **640** | **8** | **1920** | **10** | 256 | 32 | WikiText-103 (90%) + ~1.2B chars de FineWeb-Edu ≈ 385M tokens/epoch × 2 | ~770M (~20/param) | en entrenamiento |
 | **Biscay v2** | 31_biscay_v2_38Mparams_annealing | ~38M | 640 | 8 | 1920 | 10 | 256 | 32 | mismos datos que Biscay v1 (Wiki ×2 + ~2.4B chars de FineWeb-Edu ×1), 1 epoch con *annealing* de WikiText al final | ~867M | entrenado: 1.196 bits/byte en WikiText test, FineWeb 1.228, BLiMP 72.9%, LAMBADA 14.1% |
-| **Schiphol** = Transformer Base | — | **~63M** (≈ 65M del paper) | **768** | **8** | **3072** | **12** | 256 | 16 | WikiText-103 + más FineWeb-Edu | ~1.3B | planeado |
+| **Biscay v3** | 35_biscay_v3_38Mparams_rope_rmsnorm_swiglu | ~38M | 640 | 8 | 1280 (SwiGLU) | 10 | 256 | 32 | mismos datos que Biscay v2 | ~867M | entrenado: 1.117 bits/byte en WikiText test, BLiMP 76.0%, LAMBADA 16.2%, sentido común 45.8% |
+| Schiphol v1 | 34_schiphol63Mparams | ~63M | 768 | 8 | 3072 | 12 | 256 | 16 | WikiText-103 + más FineWeb-Edu | ~1.3B | fallido: loss estancada en ~6,0 (LR y warmup muy agresivos) |
+| **Schiphol v2** | 37_schiphol_v2_38Mparams_moe | ~176M totales, **~38M activos** | 640 | 8 | 8 expertos × 1280 (SwiGLU, top-1) | 10 | 256 | 32 | mismos datos que Biscay v3 | ~867M | entrenado: **1.070 bits/byte** en WikiText test, BLiMP 77.0%, LAMBADA 16.2%, sentido común 47.4% (mismo cómputo activo que Biscay v3) |
 
 Pendiente para el benchmark (notebook 29): sumar modelos reales de referencia (Pythia-31M/70M, GPT-2 small) con las mismas pruebas. Un modelo bilingüe (español) iría aparte, con vocab ~16k y un benchmark en español.
 

@@ -286,8 +286,17 @@ const ghostLink = (x1, x2, y) => `<line x1="${x1}" x2="${x2}" y1="${y}" y2="${y}
 // dibujado como bigote: diferencias que caben dentro de los bigotes pueden ser ruido
 let BLIMP_N = null;
 const ci95 = p => BLIMP_N ? 196 * Math.sqrt(p * (1 - p) / BLIMP_N) : 0;   // en puntos porcentuales
+// interruptor de los bigotes (apagados por defecto, se recuerda la elección): todos los gráficos comparten uno
+const ciToggle = () => `<label class="ci-toggle"><input type="checkbox" class="ci-cb"${document.body.classList.contains('show-ci') ? ' checked' : ''}> intervalos de confianza (95%)</label>`;
+function setCI(on) {
+  document.body.classList.toggle('show-ci', on);
+  document.querySelectorAll('.ci-cb').forEach(c => { c.checked = on; });
+  try { localStorage.setItem('show-ci', on ? '1' : '0'); } catch {}
+}
+document.addEventListener('change', e => { if (e.target.classList?.contains('ci-cb')) setCI(e.target.checked); });
+try { document.body.classList.toggle('show-ci', localStorage.getItem('show-ci') === '1'); } catch {}
 const blimpText = m => `${(100 * m.blimp_covered).toFixed(1)}%` + (BLIMP_N ? ` ± ${ci95(m.blimp_covered).toFixed(1)}` : '');
-const whisker = (x, yLo, yHi) => `<g stroke="var(--c)" stroke-opacity=".55" stroke-width="1.2"><line x1="${x}" x2="${x}" y1="${yLo}" y2="${yHi}"/>` +
+const whisker = (x, yLo, yHi) => `<g class="ci" stroke="var(--c)" stroke-opacity=".55" stroke-width="1.2"><line x1="${x}" x2="${x}" y1="${yLo}" y2="${yHi}"/>` +
   `<line x1="${x - 3}" x2="${x + 3}" y1="${yLo}" y2="${yLo}"/><line x1="${x - 3}" x2="${x + 3}" y1="${yHi}" y2="${yHi}"/></g>`;
 
 function familyChart(box, models) {
@@ -309,7 +318,7 @@ function familyChart(box, models) {
     if (Math.log10(p) >= x0 && Math.log10(p) <= x1) g += `<text x="${xv}" y="${H - 12}" text-anchor="middle">${fmtP(p)}</text>`;
   }
   g += `<text x="${(W - R + L) / 2}" y="${H}" text-anchor="middle">parámetros (escala log)</text>`;
-  box.innerHTML = `<h3>Inteligencia por familia</h3><p class="note">BLiMP en vocab (% de pares gramaticales bien elegidos; azar = 50%) según el tamaño del modelo (parámetros activos; en MoE el punto fantasma son los totales); cada línea une las versiones de una familia en orden. Es el único examen que todos los modelos pueden hacer. Bigotes: intervalo de confianza del 95%.</p>`;
+  box.innerHTML = `<h3>Inteligencia por familia</h3><p class="note">BLiMP en vocab (% de pares gramaticales bien elegidos; azar = 50%) según el tamaño del modelo (parámetros activos; en MoE el punto fantasma son los totales); cada línea une las versiones de una familia en orden. Es el único examen que todos los modelos pueden hacer. ${ciToggle()}</p>`;
   const svg = document.createElementNS(SVGNS, 'svg');
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', 'BLiMP en vocab por versión de cada familia');
@@ -418,7 +427,7 @@ function roadmapChart(box, models) {
   if (best.some(m => m.active_params))
     g += `<path d="${pathOf(best.map(m => [X(m.params), Y(100 * m.blimp_covered)]))}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="4 4" opacity=".35"/>`;
   g += `<path d="${pathOf(best.map(m => [X(activeOf(m)), Y(100 * m.blimp_covered)]))}" fill="none" stroke="var(--mute)" stroke-width="1.5" opacity=".5"/>`;
-  box.innerHTML = `<h3>Camino de los modelos</h3><p class="note">BLiMP en vocab del mejor modelo de cada familia según sus parámetros activos (los que usa cada token). Con MoE, el punto fantasma y la línea punteada son los parámetros totales. Bigotes: intervalo de confianza del 95%.</p>`;
+  box.innerHTML = `<h3>Camino de los modelos</h3><p class="note">BLiMP en vocab del mejor modelo de cada familia según sus parámetros activos (los que usa cada token). Con MoE, el punto fantasma y la línea punteada son los parámetros totales. ${ciToggle()}</p>`;
   const svg = document.createElementNS(SVGNS, 'svg');
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', 'Mejor modelo de cada familia según su tamaño');

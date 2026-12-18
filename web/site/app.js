@@ -68,36 +68,69 @@ async function prefetch() {
 const MODEL_CACHE = 'models-v2';
 async function openCache() { try { return await caches.open(MODEL_CACHE); } catch { return null; } }   // sin Cache Storage (p. ej. http)
 Promise.resolve(window.caches?.delete('models-v1')).catch(() => {});   // caché anterior (por ETag): ya no se usa
-Promise.resolve(navigator.storage?.persist?.()).catch(() => {});      // que el navegador no borre los modelos al faltar espacio
+// que el navegador no borre los modelos al faltar espacio (en iPhone, sin esto Safari borra todo tras 7 días sin visitas)
+const persisted = Promise.resolve(navigator.storage?.persist?.()).catch(() => false);
+
+// Línea de estado del caché: cuánto ocupa, cuánto permite el navegador y si es persistente (para diagnosticar en celular)
+async function showCacheStatus() {
+  const el = $('#cache-status');
+  if (!el) return;
+  if (!window.caches) { el.textContent = 'caché de modelos: no disponible en este navegador (se descargan en cada visita)'; return; }
+  const est = await navigator.storage?.estimate?.().catch(() => null);
+  const mb = b => `${Math.round(b / 1e6).toLocaleString()} MB`;
+  const p = await persisted;
+  el.textContent = 'caché de modelos: ' + (est ? `${mb(est.usage)} usados de ${mb(est.quota)} disponibles` : 'activa') +
+    ` · persistente: ${p ? 'sí' : 'no (el navegador puede borrarla)'}`;
+}
 
 function modelFetcher(meta) {
   const hashes = meta.files || {};
-  return async (url, init) => {
+  const stats = { cached: 0, network: 0, saveError: null };
+  const fetchFunc = async (url, init) => {
     const href = new URL(url, location.href);
     const name = href.pathname.split('/').pop();
     const sha = hashes[name];
     const cache = sha && await openCache();
-    if (!cache) return fetch(url, init);
+    if (!cache) { stats.network++; return fetch(url, init); }
     const key = `${href.origin}${href.pathname}?h=${sha}`;
     const hit = await cache.match(key);
-    if (hit) return hit;
+    if (hit) { stats.cached++; return hit; }
+    stats.network++;
     const res = await fetch(key, { ...init, cache: 'no-store' });   // ?h= evita cualquier caché HTTP intermedia vieja
     if (res.ok) {
       for (const req of await cache.keys()) {   // copias de otra versión del mismo archivo
         const u = new URL(req.url);
         if (u.pathname === href.pathname && u.search !== `?h=${sha}`) await cache.delete(req);
       }
-      await cache.put(key, res.clone()).catch(() => {});
+      try { await cache.put(key, res.clone()); }
+      catch (e) {   // sin espacio (QuotaExceededError) u otro: antes se ignoraba y el modelo se bajaba en cada visita
+        stats.saveError = e?.name === 'QuotaExceededError' ? 'sin espacio' : (e?.name || 'error');
+        console.warn('no se pudo guardar en caché', key, e);
+      }
     }
     return res;
   };
+  // ¿están todos los archivos del modelo ya guardados? (para decir "desde caché" o "descargando")
+  const allCached = async () => {
+    const cache = Object.keys(hashes).length && await openCache();
+    if (!cache) return false;
+    const base = new URL(`models/${meta.id}/`, location.href).href;
+    const hits = await Promise.all(Object.entries(hashes).map(([n, h]) => cache.match(`${base}${n}?h=${h}`)));
+    return hits.every(Boolean);
+  };
+  return { fetchFunc, stats, allCached };
 }
 
 async function loadModel(meta) {
-  setLoadState(meta, 'descargando…');
   const base = `models/${meta.id}/`;
-  const cachedFetch = modelFetcher(meta);
-  const model = await tf.loadGraphModel(base + 'model.json', { fetchFunc: cachedFetch });
+  const { fetchFunc: cachedFetch, stats, allCached } = modelFetcher(meta);
+  const fromCache = await allCached().catch(() => false);
+  const verb = fromCache ? 'cargando desde caché' : 'descargando';
+  setLoadState(meta, verb + '…');
+  const model = await tf.loadGraphModel(base + 'model.json', {
+    fetchFunc: cachedFetch,
+    onProgress: f => setLoadState(meta, `${verb}… ${Math.round(100 * f)}%`),
+  });
   let encode, decode;
   if (meta.tokens === 'bpe') {
     const bpe = new ByteLevelBPE(await (await cachedFetch(base + 'tokenizer.json')).json());
@@ -117,7 +150,9 @@ async function loadModel(meta) {
     };
     decode = ids => ids.map(i => words[i] ?? '<unk>').join(' ');
   }
-  setLoadState(meta, 'listo');
+  setLoadState(meta, stats.saveError ? `listo, pero no se pudo guardar en caché (${stats.saveError}): se volverá a descargar`
+    : stats.network === 0 ? 'listo (del caché)' : stats.cached === 0 ? 'listo (descargado y guardado)' : 'listo (completado y guardado)');
+  showCacheStatus();
   return { meta, model, encode, decode };
 }
 
@@ -527,6 +562,7 @@ async function benchmarks() {
 async function main() {
   benchmarks();
   $('#status').textContent = `TF.js ${tf.version.tfjs} · backend ${tf.getBackend()}`;
+  showCacheStatus();
   metas = await (await fetch('models/models.json', { cache: 'no-cache' })).json();
   const grid = $('#models');
   metas.forEach(m => grid.appendChild(card(m)));

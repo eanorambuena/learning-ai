@@ -814,6 +814,7 @@
    "family": "Schiphol",
    "version": 2,
    "params": 175696512,
+   "active_params": 38070912,
    "window": 256,
    "train_chars": 2918000000.0,
    "test_bpb": 1.07028,

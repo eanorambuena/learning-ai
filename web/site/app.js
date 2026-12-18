@@ -285,7 +285,7 @@ const ghostLink = (x1, x2, y) => `<line x1="${x1}" x2="${x2}" y1="${y}" y2="${y}
 
 function familyChart(box, models) {
   // Inteligencia por familia: BLiMP en vocab (el único examen que corren todos) según la versión.
-  const W = 640, H = 310, L = 44, R = 150, T = 12, B = 44;
+  const W = 640, H = 420, L = 44, R = 150, T = 12, B = 44;
   const pts = models.filter(m => m.blimp_covered != null && familyOf(m));
   const ys = pts.map(m => 100 * m.blimp_covered);
   const y0 = Math.floor(Math.min(...ys) / 5) * 5, y1 = niceMax(Math.max(...ys), 5);
@@ -389,7 +389,7 @@ function roadmapChart(box, models) {
     .sort((a, b) => b.blimp_covered - a.blimp_covered)[0]).filter(Boolean);
   if (best.length < 2) return;
   const xs = best.flatMap(m => [Math.log10(activeOf(m)), Math.log10(m.params)]), ys = best.map(m => 100 * m.blimp_covered);
-  const W = 640, H = 320, L = 44, R = 90, T = 14, B = 44;
+  const W = 640, H = 420, L = 44, R = 90, T = 14, B = 44;
   const allX = xs, allY = ys;
   const x0 = Math.floor(Math.min(...allX) * 2) / 2, x1 = Math.ceil(Math.max(...allX) * 2) / 2;
   const y0 = Math.floor(Math.min(...allY) / 5) * 5, y1 = niceMax(Math.max(...allY), 5);

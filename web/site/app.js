@@ -286,7 +286,7 @@ const ghostLink = (x1, x2, y) => `<line x1="${x1}" x2="${x2}" y1="${y}" y2="${y}
 // dibujado como bigote: diferencias que caben dentro de los bigotes pueden ser ruido
 let BLIMP_N = null;
 const ci95 = p => BLIMP_N ? 196 * Math.sqrt(p * (1 - p) / BLIMP_N) : 0;   // en puntos porcentuales
-// interruptor de los bigotes (apagados por defecto, se recuerda la elección): todos los gráficos comparten uno
+// interruptor de los bigotes (activados por defecto, se recuerda la elección): todos los gráficos comparten uno
 const ciToggle = () => `<label class="ci-toggle"><input type="checkbox" class="ci-cb"${document.body.classList.contains('show-ci') ? ' checked' : ''}> intervalos de confianza (95%)</label>`;
 function setCI(on) {
   document.body.classList.toggle('show-ci', on);
@@ -294,7 +294,7 @@ function setCI(on) {
   try { localStorage.setItem('show-ci', on ? '1' : '0'); } catch {}
 }
 document.addEventListener('change', e => { if (e.target.classList?.contains('ci-cb')) setCI(e.target.checked); });
-try { document.body.classList.toggle('show-ci', localStorage.getItem('show-ci') === '1'); } catch {}
+try { document.body.classList.toggle('show-ci', localStorage.getItem('show-ci') !== '0'); } catch { document.body.classList.add('show-ci'); }   // activados por defecto: son una advertencia
 const blimpText = m => `${(100 * m.blimp_covered).toFixed(1)}%` + (BLIMP_N ? ` ± ${ci95(m.blimp_covered).toFixed(1)}` : '');
 const whisker = (x, yLo, yHi) => `<g class="ci" stroke="var(--c)" stroke-opacity=".55" stroke-width="1.2"><line x1="${x}" x2="${x}" y1="${yLo}" y2="${yHi}"/>` +
   `<line x1="${x - 3}" x2="${x + 3}" y1="${yLo}" y2="${yLo}"/><line x1="${x - 3}" x2="${x + 3}" y1="${yHi}" y2="${yHi}"/></g>`;

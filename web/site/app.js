@@ -276,6 +276,12 @@ function tip(el, html) {
   el.addEventListener('pointerleave', () => { tipEl.hidden = true; });
 }
 const niceMax = (v, step) => Math.ceil(v / step) * step;
+// MoE (Schiphol v2): los gráficos usan los parámetros ACTIVOS (los que usa cada token = cómputo); los totales van como
+// punto fantasma, para ver dónde se separan las dos curvas
+const activeOf = m => m.active_params ?? m.params;
+const paramsText = m => m.active_params ? `${(m.active_params / 1e6).toFixed(1)}M activos · ${(m.params / 1e6).toFixed(1)}M totales` : `${(m.params / 1e6).toFixed(1)}M params`;
+const ghostMark = (shape, x, y) => `<path d="M0,0${shape}" transform="translate(${x},${y}) scale(${MARK_SCALE})" vector-effect="non-scaling-stroke" fill="var(--c)" fill-opacity=".15" stroke="var(--c)" stroke-opacity=".6" stroke-width="1" stroke-dasharray="2 2"/>`;
+const ghostLink = (x1, x2, y) => `<line x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" stroke="var(--c)" stroke-opacity=".4" stroke-width="1.5" stroke-dasharray="3 3"/>`;
 
 function familyChart(box, models) {
   // Inteligencia por familia: BLiMP en vocab (el único examen que corren todos) según la versión.
@@ -284,9 +290,10 @@ function familyChart(box, models) {
   const ys = pts.map(m => 100 * m.blimp_covered);
   const y0 = Math.floor(Math.min(...ys) / 5) * 5, y1 = niceMax(Math.max(...ys), 5);
   // Eje X: parámetros en escala log (lo habitual en scaling laws: Kaplan, Chinchilla)
-  const lx = m => Math.log10(m.params);
-  const x0 = Math.floor(Math.min(...pts.map(lx)) * 2) / 2, x1 = Math.ceil(Math.max(...pts.map(lx)) * 2) / 2;
-  const X = m => L + (lx(m) - x0) / (x1 - x0) * (W - L - R), Y = v => T + (y1 - v) / (y1 - y0) * (H - T - B);
+  const lxs = pts.flatMap(m => [Math.log10(activeOf(m)), Math.log10(m.params)]);   // el rango incluye los totales (fantasmas)
+  const x0 = Math.floor(Math.min(...lxs) * 2) / 2, x1 = Math.ceil(Math.max(...lxs) * 2) / 2;
+  const Xp = p => L + (Math.log10(p) - x0) / (x1 - x0) * (W - L - R), Y = v => T + (y1 - v) / (y1 - y0) * (H - T - B);
+  const X = m => Xp(activeOf(m));
   const fmtP = p => p >= 1e6 ? `${p / 1e6}M` : `${p / 1e3}K`;
   let g = '';
   for (let v = y0; v <= y1; v += 5) g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v}%</text>`;
@@ -295,7 +302,7 @@ function familyChart(box, models) {
     if (Math.log10(p) >= x0 && Math.log10(p) <= x1) g += `<text x="${xv}" y="${H - 12}" text-anchor="middle">${fmtP(p)}</text>`;
   }
   g += `<text x="${(W - R + L) / 2}" y="${H}" text-anchor="middle">parámetros (escala log)</text>`;
-  box.innerHTML = `<h3>Inteligencia por familia</h3><p class="note">BLiMP en vocab (% de pares gramaticales bien elegidos; azar = 50%) según el tamaño del modelo; cada línea une las versiones de una familia en orden. Es el único examen que todos los modelos pueden hacer.</p>`;
+  box.innerHTML = `<h3>Inteligencia por familia</h3><p class="note">BLiMP en vocab (% de pares gramaticales bien elegidos; azar = 50%) según el tamaño del modelo (parámetros activos; en MoE el punto fantasma son los totales); cada línea une las versiones de una familia en orden. Es el único examen que todos los modelos pueden hacer.</p>`;
   const svg = document.createElementNS(SVGNS, 'svg');
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', 'BLiMP en vocab por versión de cada familia');
@@ -313,9 +320,16 @@ function familyChart(box, models) {
     const d = fam.map((m, i) => `${i ? 'L' : 'M'}${X(m)},${Y(100 * m.blimp_covered)}`).join('');
     let inner = `<path d="${d}" fill="none" stroke="var(--c)" stroke-width="2" stroke-linejoin="round"/>`;
     const last = fam.at(-1);
-    inner += `<text class="val" x="${X(last) + 10}" y="${labY[key]}">${esc(name)} ${(100 * last.blimp_covered).toFixed(1)}%</text>`;
+    inner += `<text class="val" x="${Xp(last.params) + 10}" y="${labY[key]}">${esc(name)} ${(100 * last.blimp_covered).toFixed(1)}%</text>`;
     grp.innerHTML = inner;
     fam.forEach((m, i) => {
+      if (m.active_params) {   // fantasma en los parámetros totales, unido al punto de los activos
+        const sh = SHAPES[FAMILIES.findIndex(([k]) => k === key)], y = Y(100 * m.blimp_covered);
+        grp.insertAdjacentHTML('beforeend', ghostLink(X(m), Xp(m.params), y) + ghostMark(sh, Xp(m.params), y));
+        const gh = document.createElementNS(SVGNS, 'circle');
+        Object.entries({ cx: Xp(m.params), cy: y, r: 14, fill: 'transparent' }).forEach(([a, b]) => gh.setAttribute(a, b));
+        tip(gh, `<b>${esc(m.title)}</b> (parámetros totales)<br>${paramsText(m)}`); grp.appendChild(gh);
+      }
       const c = document.createElementNS(SVGNS, 'path');
       c.setAttribute('d', 'M0,0' + SHAPES[FAMILIES.findIndex(([k]) => k === key)]);
       c.setAttribute('transform', `translate(${X(m)},${Y(100 * m.blimp_covered)}) scale(${MARK_SCALE})`);
@@ -325,7 +339,7 @@ function familyChart(box, models) {
       grp.appendChild(c);
       const hit = document.createElementNS(SVGNS, 'circle');
       hit.setAttribute('cx', X(m)); hit.setAttribute('cy', Y(100 * m.blimp_covered)); hit.setAttribute('r', 14); hit.setAttribute('fill', 'transparent');
-      tip(hit, `<b>${esc(m.title)}</b><br>BLiMP en vocab ${(100 * m.blimp_covered).toFixed(1)}% · ${(m.params / 1e6).toFixed(1)}M params`);
+      tip(hit, `<b>${esc(m.title)}</b><br>BLiMP en vocab ${(100 * m.blimp_covered).toFixed(1)}% · ${paramsText(m)}`);
       grp.appendChild(hit);
     });
     svg.appendChild(grp);
@@ -374,7 +388,7 @@ function roadmapChart(box, models) {
   const best = FAMILIES.map(([k]) => models.filter(m => m.family === k && m.blimp_covered != null)
     .sort((a, b) => b.blimp_covered - a.blimp_covered)[0]).filter(Boolean);
   if (best.length < 2) return;
-  const xs = best.map(m => Math.log10(m.params)), ys = best.map(m => 100 * m.blimp_covered);
+  const xs = best.flatMap(m => [Math.log10(activeOf(m)), Math.log10(m.params)]), ys = best.map(m => 100 * m.blimp_covered);
   const W = 640, H = 320, L = 44, R = 90, T = 14, B = 44;
   const allX = xs, allY = ys;
   const x0 = Math.floor(Math.min(...allX) * 2) / 2, x1 = Math.ceil(Math.max(...allX) * 2) / 2;
@@ -388,10 +402,12 @@ function roadmapChart(box, models) {
     if (Math.log10(p) >= x0 && Math.log10(p) <= x1) g += `<text x="${X(p)}" y="${H - 12}" text-anchor="middle">${fmtP(p)}</text>`;
   }
   g += `<text x="${(W - R + L) / 2}" y="${H}" text-anchor="middle">parámetros (escala log)</text>`;
-  // camino entre los mejores de cada familia
-  const real = best.map(m => [X(m.params), Y(100 * m.blimp_covered)]);
-  g += `<path d="${real.map((p, i) => (i ? 'L' : 'M') + p).join('')}" fill="none" stroke="var(--mute)" stroke-width="1.5" opacity=".5"/>`;
-  box.innerHTML = `<h3>Camino de los modelos</h3><p class="note">BLiMP en vocab del mejor modelo de cada familia según su tamaño.</p>`;
+  // camino entre los mejores de cada familia por parámetros activos, y uno fantasma por los totales (se separan con MoE)
+  const pathOf = pts => pts.map((p, i) => (i ? 'L' : 'M') + p).join('');
+  if (best.some(m => m.active_params))
+    g += `<path d="${pathOf(best.map(m => [X(m.params), Y(100 * m.blimp_covered)]))}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="4 4" opacity=".35"/>`;
+  g += `<path d="${pathOf(best.map(m => [X(activeOf(m)), Y(100 * m.blimp_covered)]))}" fill="none" stroke="var(--mute)" stroke-width="1.5" opacity=".5"/>`;
+  box.innerHTML = `<h3>Camino de los modelos</h3><p class="note">BLiMP en vocab del mejor modelo de cada familia según sus parámetros activos (los que usa cada token). Con MoE, el punto fantasma y la línea punteada son los parámetros totales.</p>`;
   const svg = document.createElementNS(SVGNS, 'svg');
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', 'Mejor modelo de cada familia según su tamaño');
@@ -407,17 +423,24 @@ function roadmapChart(box, models) {
   // etiqueta = familia (el modelo exacto va en el tooltip y la tabla); posición fija por familia para que no choquen
   const LABEL_POS = {
     'Word2Vec': [11, 4, 'start'], 'RNN': [11, 16, 'start'], 'Self-attention': [-11, -6, 'end'],
-    'Santiago': [11, 12, 'start'], 'Andes': [-11, 4, 'end'], 'Ezeiza': [11, 14, 'start'], 'Florianópolis': [-11, -6, 'end'], 'Biscay': [-11, -6, 'end'],
-    'Schiphol': [0, 20, 'middle'],
+    'Santiago': [11, 12, 'start'], 'Andes': [-11, 4, 'end'], 'Ezeiza': [11, 14, 'start'], 'Florianópolis': [-11, -6, 'end'], 'Biscay': [11, 14, 'start'],
+    'Schiphol': [11, -8, 'start'],
   };
   best.forEach(m => {
     const fi = FAMILIES.findIndex(([k]) => k === m.family);
-    add(FAMILIES[fi][1], SHAPES[fi], X(m.params), Y(100 * m.blimp_covered), true, m.family,
-      `<b>${esc(m.title)}</b><br>BLiMP en vocab ${(100 * m.blimp_covered).toFixed(1)}% · ${(m.params / 1e6).toFixed(1)}M params`, LABEL_POS[m.family]);
+    if (m.active_params) {
+      const y = Y(100 * m.blimp_covered), grp = document.createElementNS(SVGNS, 'g'); grp.setAttribute('class', FAMILIES[fi][1]);
+      grp.innerHTML = ghostLink(X(m.active_params), X(m.params), y) + ghostMark(SHAPES[fi], X(m.params), y);
+      const gh = document.createElementNS(SVGNS, 'circle');
+      Object.entries({ cx: X(m.params), cy: y, r: 14, fill: 'transparent' }).forEach(([a, b]) => gh.setAttribute(a, b));
+      tip(gh, `<b>${esc(m.title)}</b> (parámetros totales)<br>${paramsText(m)}`); grp.appendChild(gh); svg.appendChild(grp);
+    }
+    add(FAMILIES[fi][1], SHAPES[fi], X(activeOf(m)), Y(100 * m.blimp_covered), true, m.family,
+      `<b>${esc(m.title)}</b><br>BLiMP en vocab ${(100 * m.blimp_covered).toFixed(1)}% · ${paramsText(m)}`, LABEL_POS[m.family]);
   });
   box.appendChild(svg);
   $('#roadmap-table').innerHTML = '<thead><tr><th>Familia</th><th>Modelo</th><th>Params</th><th>BLiMP en vocab</th></tr></thead><tbody>' +
-    best.map(m => `<tr><td>${esc(m.family)}</td><td>${esc(m.title)}</td><td>${(m.params / 1e6).toFixed(1)}M</td><td>${(100 * m.blimp_covered).toFixed(1)}%</td></tr>`).join('') + '</tbody>';
+    best.map(m => `<tr><td>${esc(m.family)}</td><td>${esc(m.title)}</td><td>${m.active_params ? `${(m.active_params / 1e6).toFixed(1)}M activos (${(m.params / 1e6).toFixed(1)}M totales)` : `${(m.params / 1e6).toFixed(1)}M`}</td><td>${(100 * m.blimp_covered).toFixed(1)}%</td></tr>`).join('') + '</tbody>';
   $('#roadmap').hidden = false;
 }
 
@@ -490,7 +513,7 @@ async function benchmarks() {
     ['Modelo', m => m.title],
     ['Mejora', m => IMPROVEMENTS[m.id]?.[0]],
     ['Paper', m => IMPROVEMENTS[m.id]?.[1]],
-    ['Params', m => (m.params / 1e6).toFixed(1) + 'M'],
+    ['Params', m => (m.params / 1e6).toFixed(1) + 'M' + (m.active_params ? ` (${(m.active_params / 1e6).toFixed(1)}M activos)` : '')],
     ['Train', m => m.train_chars == null ? '0.19M chars' : Math.round(m.train_chars / 1e6) + 'M chars'],
     ['Datos', m => m.train_chars == null ? 'gaianet/london' : ['Biscay', 'Schiphol'].includes(m.family) ? 'WikiText-103 + FineWeb-Edu' : 'WikiText-103'],
     ['Test bytes/bit', m => m.test_bytes_per_bit?.toFixed(3), 'max'],

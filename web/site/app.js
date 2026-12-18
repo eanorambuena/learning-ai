@@ -466,9 +466,59 @@ function roadmapChart(box, models) {
   $('#roadmap').hidden = false;
 }
 
+function compressChart(box, models) {
+  // Compresión en bytes por bit (= 1 / bits por byte; mayor es mejor) en texto que el modelo no vio: la métrica más fiel de "inteligencia" de un
+  // modelo de lenguaje (Huang et al. 2024, Compression Represents Intelligence Linearly). Promedio de WikiText test y
+  // FineWeb-Edu held-out para no favorecer a la familia que entrenó con uno de los dos. Solo modelos BPE (desde
+  // Florianópolis): los de palabras no pueden puntuar todo el texto. Con ~1-2M bytes el intervalo de confianza es mínimo.
+  const bpb = m => (m.test_bpb + m.fineweb_bpb) / 2, val = m => 1 / bpb(m);   // bytes por bit de los dos textos con igual peso
+  const pts = models.filter(m => m.kind === 'bpe' && m.test_bpb != null && m.fineweb_bpb != null && familyOf(m));
+  if (pts.length < 2) return;
+  const W = 640, H = 360, L = 52, R = 150, T = 12, B = 44;
+  const vs = pts.map(val), lxs = pts.flatMap(m => [Math.log10(activeOf(m)), Math.log10(m.params)]);
+  const y0 = Math.floor(Math.min(...vs) * 20) / 20, y1 = Math.ceil(Math.max(...vs) * 20) / 20;
+  const x0 = Math.floor(Math.min(...lxs) * 4) / 4, x1 = Math.ceil(Math.max(...lxs) * 4) / 4;
+  const Xp = p => L + (Math.log10(p) - x0) / (x1 - x0) * (W - L - R), X = m => Xp(activeOf(m));
+  const Y = v => T + (y1 - v) / (y1 - y0) * (H - T - B);
+  const fmtP = p => p >= 1e6 ? `${p / 1e6}M` : `${p / 1e3}K`;
+  let g = '';
+  for (let v = y0; v <= y1 + 1e-9; v += 0.05) g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(2)}</text>`;
+  for (let e = Math.ceil(x0); e <= x1; e++) for (const k of [1, 2, 5]) {
+    const p = k * 10 ** e;
+    if (Math.log10(p) >= x0 && Math.log10(p) <= x1) g += `<text x="${Xp(p)}" y="${H - 12}" text-anchor="middle">${fmtP(p)}</text>`;
+  }
+  g += `<text x="${(W - R + L) / 2}" y="${H}" text-anchor="middle">parámetros activos (escala log)</text>`;
+  box.innerHTML = `<h3>Compresión: la métrica más fiel (desde Florianópolis)</h3><p class="note">Bytes por bit (= 1 / bits por byte: cuánto texto cabe en cada bit de predicción; mayor es mejor) en texto que ningún modelo vio: WikiText test y FineWeb-Edu held-out con igual peso, para no favorecer a la familia que entrenó con uno de los dos. Predecir bien es comprimir, y la compresión sigue casi en línea recta a la inteligencia medida en otros exámenes (Huang et al. 2024). Con millones de bytes, su error es mínimo. Solo modelos BPE: los de palabras no pueden puntuar todo el texto.</p>`;
+  const svg = document.createElementNS(SVGNS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'Bytes por bit por versión de cada familia BPE');
+  svg.innerHTML = g;
+  for (const [key, cls] of FAMILIES) {
+    const fam = pts.filter(m => m.family === key).sort((a, b) => versionOf(a) - versionOf(b));
+    if (!fam.length) continue;
+    const fi = FAMILIES.findIndex(([k]) => k === key), grp = document.createElementNS(SVGNS, 'g'); grp.setAttribute('class', cls);
+    let inner = `<path d="${fam.map((m, i) => `${i ? 'L' : 'M'}${X(m)},${Y(val(m))}`).join('')}" fill="none" stroke="var(--c)" stroke-width="2" stroke-linejoin="round"/>`;
+    const last = fam.at(-1);
+    inner += `<text class="val" x="${Xp(last.params) + 10}" y="${Y(val(last)) + 4}">${esc(key)} ${val(last).toFixed(3)}</text>`;
+    grp.innerHTML = inner;
+    fam.forEach((m, i) => {
+      const t = fam.length > 1 ? i / (fam.length - 1) : 1, y = Y(val(m));
+      if (m.active_params) grp.insertAdjacentHTML('beforeend', ghostLink(X(m), Xp(m.params), y) + ghostMark(SHAPES[fi], Xp(m.params), y));
+      grp.insertAdjacentHTML('beforeend', `<path d="M0,0${SHAPES[fi]}" transform="translate(${X(m)},${y}) scale(${MARK_SCALE * (0.5 + 0.7 * t)})" fill="var(--c)" fill-opacity="${0.3 + 0.7 * t}" stroke="var(--c)" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
+      const hit = document.createElementNS(SVGNS, 'circle');
+      Object.entries({ cx: X(m), cy: y, r: 14, fill: 'transparent' }).forEach(([a, b]) => hit.setAttribute(a, b));
+      tip(hit, `<b>${esc(m.title)}</b><br>${val(m).toFixed(3)} bytes/bit (WikiText ${(1 / m.test_bpb).toFixed(3)} · FineWeb ${(1 / m.fineweb_bpb).toFixed(3)})<br>${paramsText(m)}`);
+      grp.appendChild(hit);
+    });
+    svg.appendChild(grp);
+  }
+  box.appendChild(svg);
+}
+
 function benchCharts(data) {
   BLIMP_N = data.datasets?.blimp?.covered ?? null;
   roadmapChart($('#chart-roadmap'), data.models);
+  compressChart($('#chart-compress'), data.models);
   familyChart($('#chart-families'), data.models);
   const panels = $('#chart-panels');
   const pct = v => (100 * v).toFixed(1) + '%';

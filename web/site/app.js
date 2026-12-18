@@ -332,8 +332,9 @@ function familyChart(box, models) {
       }
       const c = document.createElementNS(SVGNS, 'path');
       c.setAttribute('d', 'M0,0' + SHAPES[FAMILIES.findIndex(([k]) => k === key)]);
-      c.setAttribute('transform', `translate(${X(m)},${Y(100 * m.blimp_covered)}) scale(${MARK_SCALE})`);
-      // versión más antigua clarita → última saturada, para leer la trayectoria de la familia
+      // versión más antigua chica y clarita → última grande y saturada, para leer la trayectoria de la familia
+      const t = fam.length > 1 ? i / (fam.length - 1) : 1;
+      c.setAttribute('transform', `translate(${X(m)},${Y(100 * m.blimp_covered)}) scale(${MARK_SCALE * (0.5 + 0.7 * t)})`);
       c.setAttribute('fill', 'var(--c)'); c.setAttribute('fill-opacity', fam.length > 1 ? 0.3 + 0.7 * i / (fam.length - 1) : 1);
       c.setAttribute('stroke', 'var(--c)'); c.setAttribute('stroke-width', 1); c.setAttribute('vector-effect', 'non-scaling-stroke');
       grp.appendChild(c);

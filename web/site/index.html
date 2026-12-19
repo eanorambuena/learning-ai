@@ -86,6 +86,7 @@
   <nav class="tabs" role="tablist">
     <a href="#lenguaje" role="tab" data-tab="lenguaje">Lenguaje</a>
     <a href="#traductores" role="tab" data-tab="traductores">Traductores</a>
+    <a href="#imagenes" role="tab" data-tab="imagenes">Imágenes</a>
   </nav>
 
   <div class="tab" id="tab-lenguaje" role="tabpanel">
@@ -212,6 +213,21 @@
       <a href="https://arxiv.org/abs/2606.22189">L20-Edu-135M</a></p>
   </section>
 
+  <div class="tab" id="tab-imagenes" role="tabpanel" hidden>
+    <p class="sub">Modelos que generan imágenes, de lo más simple a lo más complejo. Todos aprenden con MNIST (dígitos escritos a mano, 28×28) y generan en tu navegador.</p>
+    <div class="card">
+      <h3 style="margin:0 0 4px">G01 · sin redes neuronales <span class="meta">· estadística pura</span></h3>
+      <p style="margin:0 0 10px">Generar es aprender la distribución de los píxeles y sacar muestras de ella. <b>Píxeles independientes</b>: cada píxel es una moneda con su propia probabilidad; sale ruido con forma de número, porque el modelo no sabe que los trazos son continuos. <b>Gaussiana PCA</b>: busca las <span id="g01-k">30</span> direcciones en que más varían los dígitos (como las <i>eigenfaces</i> de 1991) y sortea una mezcla nueva de ellas, con una gaussiana por dígito (<a href="https://github.com/eanorambuena/learning-ai/blob/main/notebooks/image/G01_generar_sin_redes.ipynb">notebook G01</a>).</p>
+      <div class="controls">
+        <label>Modelo <select id="g01-modo"><option value="pca">Gaussiana PCA</option><option value="indep">Píxeles independientes</option></select></label>
+        <label>Dígito <select id="g01-digito"></select></label>
+        <button id="g01-gen" type="button">Generar</button>
+      </div>
+      <div id="g01-out" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"></div>
+      <p class="meta" id="g01-status"></p>
+    </div>
+  </div>
+
   <footer>
     <span id="status"></span> ·
     <a href="https://github.com/eanorambuena/learning-ai/tree/main/notebooks/nlp">notebooks</a>
@@ -231,5 +247,6 @@
   addEventListener('hashchange', showTab); showTab();
 </script>
 <script type="module" src="app.js"></script>
+<script type="module" src="image.js"></script>
 </body>
 </html>

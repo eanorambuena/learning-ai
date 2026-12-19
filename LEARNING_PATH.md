@@ -74,7 +74,9 @@ Resultados en minutos.
 
 **Papers:** LeCun et al. 1998 (LeNet) · Krizhevsky et al. 2012 (AlexNet) · Ioffe & Szegedy 2015 (BatchNorm) · He et al. 2016 (ResNet) · Dosovitskiy et al. 2021 (ViT).
 
-### B. Modelos generativos (`notebooks/generative/`)
+### B. Generación de imágenes (`notebooks/image/`)
+
+Numeración propia (`G01`, `G02`…). Empieza sin redes: **G01** (`G01_generar_sin_redes`) genera dígitos con píxeles independientes y con una gaussiana sobre PCA, y se puede probar en la pestaña *Imágenes* de la web.
 
 El otro gran paradigma generativo, además del autoregresivo que ya conoces.
 

@@ -8,7 +8,6 @@ on:
       - 'web/**'
       - 'notebooks/nlp/checkpoints/**'
       - 'notebooks/myWord2Vec/v4/**'
-      - 'notebooks/image/**'
       - '.github/workflows/web.yml'
   workflow_dispatch:
 
@@ -44,9 +43,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python web/export_models.py
-
-      - name: Entrenar y exportar los generadores de imágenes (MNIST)
-        run: python web/export_image.py
 
       - name: Smoke test del BPE en JS contra tokenizers
         run: |

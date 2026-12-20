@@ -226,6 +226,22 @@
       <div id="g01-out" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"></div>
       <p class="meta" id="g01-status"></p>
     </div>
+    <div class="card" style="margin-top:18px">
+      <h3 style="margin:0 0 4px">G02 · autoencoder <span class="meta">· la primera red neuronal</span></h3>
+      <p style="margin:0 0 10px">Un codificador comprime cada dígito en solo <b>2 números</b> y un decodificador lo reconstruye desde ahí; la red aprende las dos partes tratando de copiar su entrada. El mapa muestra dónde quedan 2000 dígitos del test en ese espacio de 2 números (el <i>latente</i>), con un color por dígito. <b>Pasa el mouse o toca el mapa</b> y la red decodifica ese punto. Sin ReLU, un autoencoder así aprende lo mismo que la PCA de G01; con ReLU reconstruye mucho mejor (<a href="https://github.com/eanorambuena/learning-ai/blob/main/notebooks/image/G02_autoencoder.ipynb">notebook G02</a>).</p>
+      <p style="margin:0 0 10px">Pero comprimir bien no es lo mismo que generar: <b>Sortear</b> elige 10 puntos al azar en el rectángulo, y muchos caen en los huecos entre los dígitos, donde la red nunca tuvo que reconstruir nada y dibuja formas que no son números. Ese problema es el que resuelve el VAE (G03).</p>
+      <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">
+        <canvas id="g02-mapa" width="320" height="320" style="width:320px;max-width:100%;border:1px solid var(--line);border-radius:6px;cursor:crosshair;touch-action:none"></canvas>
+        <div>
+          <canvas id="g02-zoom" width="28" height="28" style="width:140px;height:140px;image-rendering:pixelated;border-radius:6px;background:#000"></canvas>
+          <p class="meta" id="g02-z" style="font-variant-numeric:tabular-nums">z = (–, –)</p>
+          <div id="g02-leyenda" style="display:grid;grid-template-columns:repeat(5,auto);gap:2px 10px;font-size:13px;color:var(--mute)"></div>
+        </div>
+      </div>
+      <div class="controls" style="margin-top:10px"><button id="g02-sortear" type="button">Sortear 10 puntos al azar</button></div>
+      <div id="g02-out" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"></div>
+      <p class="meta" id="g02-status"></p>
+    </div>
   </div>
 
   <footer>

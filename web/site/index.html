@@ -214,10 +214,11 @@
   </section>
 
   <div class="tab" id="tab-imagenes" role="tabpanel" hidden>
-    <p class="sub">Modelos que generan imágenes, de lo más simple a lo más complejo. Todos aprenden con MNIST (dígitos escritos a mano, 28×28) y generan en tu navegador.</p>
-    <div class="card">
-      <h3 style="margin:0 0 4px">G01 · sin redes neuronales <span class="meta">· estadística pura</span></h3>
-      <p style="margin:0 0 10px">Generar es aprender la distribución de los píxeles y sacar muestras de ella. <b>Píxeles independientes</b>: cada píxel es una moneda con su propia probabilidad; sale ruido con forma de número, porque el modelo no sabe que los trazos son continuos. <b>Gaussiana PCA</b>: busca las <span id="g01-k">30</span> direcciones en que más varían los dígitos (como las <i>eigenfaces</i> de 1991) y sortea una mezcla nueva de ellas, con una gaussiana por dígito (<a href="https://github.com/eanorambuena/learning-ai/blob/main/notebooks/image/G01_generar_sin_redes.ipynb">notebook G01</a>).</p>
+    <p class="sub">Generadores de dígitos entrenados con MNIST, de lo más simple a lo más complejo. Corren en tu navegador.</p>
+
+    <article class="card">
+      <header><b>G01 · sin redes</b><span class="tag">estadística</span></header>
+      <p class="meta">Gaussiana sobre <span id="g01-k">30</span> componentes PCA, una por dígito, o píxeles independientes · <a href="https://github.com/eanorambuena/learning-ai/blob/main/notebooks/image/G01_generar_sin_redes.ipynb">notebook</a></p>
       <div class="controls">
         <label>Modelo <select id="g01-modo"><option value="pca">Gaussiana PCA</option><option value="indep">Píxeles independientes</option></select></label>
         <label>Dígito <select id="g01-digito"></select></label>
@@ -225,44 +226,38 @@
       </div>
       <div id="g01-out" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"></div>
       <p class="meta" id="g01-status"></p>
+    </article>
+
+    <h3 style="margin:28px 0 8px">G02 · autoencoder <span class="meta">· dibuja un dígito y cada modelo lo comprime a 30 números y lo reconstruye · <a href="https://github.com/eanorambuena/learning-ai/blob/main/notebooks/image/G02_autoencoder.ipynb">notebook</a></span></h3>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end">
+      <canvas id="g02-lienzo" width="280" height="280" style="width:196px;height:196px;background:#000;border-radius:8px;cursor:crosshair;touch-action:none"></canvas>
+      <canvas id="g02-entrada" width="28" height="28" title="entrada de 28×28, centrada como MNIST" style="width:84px;height:84px;image-rendering:pixelated;border-radius:6px;background:#000"></canvas>
     </div>
-    <h3 style="margin:28px 0 4px">G02 · autoencoder <span class="meta">· la primera red neuronal</span></h3>
-    <p style="margin:0 0 10px">Un codificador comprime cada dígito en pocos números (el <i>latente</i>) y un decodificador lo reconstruye desde ahí; la red aprende las dos partes tratando de copiar su entrada. <b>Dibuja un dígito</b> (o pide uno del test) y mira cómo lo reconstruye cada modelo con 30 números. El <b>lineal</b> no tiene activaciones y aprende lo mismo que la PCA de G01; el de <b>ReLU</b> comprime de forma no lineal y reconstruye mucho mejor (<a href="https://github.com/eanorambuena/learning-ai/blob/main/notebooks/image/G02_autoencoder.ipynb">notebook G02</a>).</p>
-    <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">
-      <div>
-        <canvas id="g02-lienzo" width="280" height="280" style="width:224px;height:224px;background:#000;border-radius:8px;cursor:crosshair;touch-action:none"></canvas>
-        <div class="chips" style="margin-top:6px">
-          <button class="chip" id="g02-borrar" type="button">Borrar</button>
-          <button class="chip" id="g02-ejemplo" type="button">Un dígito del test</button>
-        </div>
-      </div>
-      <div>
-        <p class="meta" style="margin:0 0 4px">Entrada (28×28, centrada como MNIST)</p>
-        <canvas id="g02-entrada" width="28" height="28" style="width:112px;height:112px;image-rendering:pixelated;border-radius:6px;background:#000"></canvas>
-      </div>
+    <div class="chips">
+      <button class="chip" id="g02-borrar" type="button">Borrar</button>
+      <button class="chip" id="g02-ejemplo" type="button">Dígito del test</button>
     </div>
     <section id="g02-modelos" style="display:grid;gap:14px;margin-top:14px"></section>
     <p class="meta" id="g02-status"></p>
 
-    <div class="card" style="margin-top:18px">
-      <h3 style="margin:0 0 4px">El latente con 2 números</h3>
-      <p style="margin:0 0 10px">Con solo 2 números el latente se puede dibujar: cada punto es un dígito del test, con un color por dígito, y el círculo es el que dibujaste. <b>Pasa el mouse o toca el mapa</b> y el modelo decodifica ese punto. El lineal reparte los dígitos como la PCA (todos mezclados); el de ReLU los separa en rayos.</p>
-      <p style="margin:0 0 10px">Pero comprimir bien no es lo mismo que generar: <b>Sortear</b> elige 10 puntos al azar en el rectángulo y muchos caen en los huecos entre los dígitos, donde la red nunca tuvo que reconstruir nada y dibuja formas que no son números. Ese problema es el que resuelve el VAE (G03).</p>
+    <article class="card" style="margin-top:14px">
+      <header><b>Latente de 2 números</b><span class="tag">mapa</span></header>
+      <p class="meta">Cada punto es un dígito del test y ◯ es el tuyo. Pasa el mouse para decodificar un punto. Los ✕ sorteados en los huecos no dan dígitos: eso lo arregla el VAE (G03).</p>
       <div class="controls">
         <label>Modelo <select id="g02-mapa-modelo"><option value="relu">AE con ReLU</option><option value="lineal">AE lineal</option></select></label>
-        <button id="g02-sortear" type="button">Sortear 10 puntos al azar</button>
+        <button id="g02-sortear" type="button">Sortear 10</button>
       </div>
       <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin-top:10px">
         <canvas id="g02-mapa" width="320" height="320" style="width:320px;max-width:100%;border:1px solid var(--line);border-radius:6px;cursor:crosshair;touch-action:none"></canvas>
         <div>
-          <canvas id="g02-zoom" width="28" height="28" style="width:140px;height:140px;image-rendering:pixelated;border-radius:6px;background:#000"></canvas>
+          <canvas id="g02-zoom" width="28" height="28" style="width:112px;height:112px;image-rendering:pixelated;border-radius:6px;background:#000"></canvas>
           <p class="meta" id="g02-z" style="font-variant-numeric:tabular-nums">z = (–, –)</p>
           <div id="g02-leyenda" style="display:grid;grid-template-columns:repeat(5,auto);gap:2px 10px;font-size:13px;color:var(--mute)"></div>
         </div>
       </div>
       <div id="g02-out" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"></div>
       <p class="meta" id="g02-mapa-status"></p>
-    </div>
+    </article>
   </div>
 
   <footer>

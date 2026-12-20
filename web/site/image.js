@@ -33,7 +33,7 @@ function dibujar(img) {
 
 fetch('image/g01.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(m => {
   $('#g01-k').textContent = m.k;
-  status.textContent = `Entrenado con ${m.n_train.toLocaleString('es')} imágenes de MNIST.`;
+  status.textContent = '';
   const generar = () => {
     const out = $('#g01-out'); out.innerHTML = '';
     const pca = $('#g01-modo').value === 'pca';
@@ -54,10 +54,7 @@ fetch('image/g01.json').then(r => { if (!r.ok) throw new Error(r.status); return
 // Todo se evalúa a mano en JS (sin TF.js): son capas densas.
 const COLORES = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#17becf'];
 const NOMBRES = { lineal: 'AE lineal', relu: 'AE con ReLU' };
-const DESC = {
-  lineal: ['= PCA', 'Sin activaciones: el codificador y el decodificador son una matriz de 784×784 de rango 30, y aprende el mismo subespacio que la PCA de G01.'],
-  relu: ['no lineal', 'Capas 784 → 256 → 128 → 30 → 128 → 256 → 784 con ReLU entre medio: puede doblar el espacio y guardar más en los mismos 30 números.'],
-};
+const DESC = { lineal: ['= PCA', 'sin activaciones'], relu: ['no lineal', '784 → 256 → 128 → 30 y vuelta'] };
 const bytes = b64 => Uint8Array.from(atob(b64), ch => ch.charCodeAt(0));
 
 function prepararCapas(capas) {
@@ -157,19 +154,16 @@ fetch('image/g02_k30.json').then(r => { if (!r.ok) throw new Error(r.status); re
     const el = document.createElement('article'); el.className = 'card';
     el.innerHTML = `
       <header><b>${NOMBRES[id]} · k = ${m.k}</b><span class="tag">${DESC[id][0]}</span></header>
-      <p class="meta">${m.params.toLocaleString('es')} parámetros · error de reconstrucción en test ${m.mse_test} · ${DESC[id][1]}</p>
-      <div style="display:flex;gap:14px;align-items:center">
-        <canvas width="28" height="28" style="width:112px;height:112px;image-rendering:pixelated;border-radius:6px;background:#000"></canvas>
-        <p class="meta" style="margin:0" id="g02-err-${id}">Dibuja un dígito para ver su reconstrucción.</p>
-      </div>`;
+      <p class="meta">${m.params.toLocaleString('es')} parámetros · ${DESC[id][1]} · error en test ${m.mse_test} · <span id="g02-err-${id}"></span></p>
+      <canvas width="28" height="28" style="width:84px;height:84px;image-rendering:pixelated;border-radius:6px;background:#000"></canvas>`;
     grid.appendChild(el);
     const cv = el.querySelector('canvas');
     oyentes.push(x => {
-      if (!x) { pintar(cv, new Float32Array(784)); $(`#g02-err-${id}`).textContent = 'Dibuja un dígito para ver su reconstrucción.'; return; }
+      if (!x) { pintar(cv, new Float32Array(784)); $(`#g02-err-${id}`).textContent = ''; return; }
       const z = forward(m.enc, x), xh = forward(m.dec, z);
       let e = 0; for (let i = 0; i < 784; i++) e += (xh[i] - x[i]) ** 2;
       pintar(cv, xh);
-      $(`#g02-err-${id}`).textContent = `Error de esta imagen: ${(e / 784).toFixed(4)} (en el test, en promedio: ${m.mse_test})`;
+      $(`#g02-err-${id}`).textContent = `en esta imagen ${(e / 784).toFixed(4)}`;
     });
   }
   const ej = bytes(datos.ejemplos);
@@ -180,7 +174,6 @@ fetch('image/g02_k30.json').then(r => { if (!r.ok) throw new Error(r.status); re
     lctx.imageSmoothingEnabled = false; lctx.drawImage(t, 0, 0, lienzo.width, lienzo.height); lctx.imageSmoothingEnabled = true;
     nuevaEntrada(x);
   };
-  st2.textContent = `Entrenados con ${datos.n_train.toLocaleString('es')} imágenes de MNIST.`;
   if (entrada) nuevaEntrada(entrada); else $('#g02-ejemplo').click();
 }).catch(() => { st2.textContent = 'Modelos no disponibles (falta correr web/export_image.py g02).'; });
 
@@ -201,7 +194,7 @@ fetch('image/g02.json').then(r => { if (!r.ok) throw new Error(r.status); return
     const f = fondo.getContext('2d'); f.globalAlpha = 0.6;
     m.puntos.forEach((z, i) => { const [x, y] = aPx(z); f.fillStyle = COLORES[datos.digitos[i]]; f.fillRect(x - 1.5, y - 1.5, 3, 3); });
     marcas = []; $('#g02-out').innerHTML = '';
-    stMapa.textContent = `${NOMBRES[id]} con k = 2 · error de reconstrucción en test ${m.mse_test} (PCA con 2 componentes: 0.0557).`;
+    stMapa.textContent = `error en test ${m.mse_test} (PCA con 2 componentes: 0.0557)`;
     mostrar(entrada ? forward(m.enc, entrada) : m.puntos[0]);
   };
 

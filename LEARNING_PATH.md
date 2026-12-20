@@ -76,7 +76,7 @@ Resultados en minutos.
 
 ### B. Generación de imágenes (`notebooks/image/`)
 
-Numeración propia (`G01`, `G02`…). Empieza sin redes: **G01** (`G01_generar_sin_redes`) genera dígitos con píxeles independientes y con una gaussiana sobre PCA, y se puede probar en la pestaña *Imágenes* de la web. **G02** (`G02_autoencoder`) es la primera red de la rama: un autoencoder lineal hecho a mano que recupera la PCA de G01, uno con ReLU que reconstruye 2,6 veces mejor, y la prueba de que muestrear en su latente da manchas (motiva el VAE). Su latente de 2 dimensiones también está en la web. Ruta acordada: autoencoder → VAE → GAN → difusión.
+Numeración propia (`G01`, `G02`…). Empieza sin redes: **G01** (`G01_generar_sin_redes`) genera dígitos con píxeles independientes y con una gaussiana sobre PCA, y se puede probar en la pestaña *Imágenes* de la web. **G02** (`G02_autoencoder`) es la primera red de la rama: un autoencoder lineal hecho a mano que recupera la PCA de G01, uno con ReLU que reconstruye 2,6 veces mejor, y la prueba de que muestrear en su latente da manchas (motiva el VAE). En la web se prueban los dos: dibujas un dígito, cada uno lo reconstruye con 30 números, y se ve dónde cae en su latente de 2 dimensiones. Ruta acordada: autoencoder → VAE → GAN → difusión.
 
 El otro gran paradigma generativo, además del autoregresivo que ya conoces.
 

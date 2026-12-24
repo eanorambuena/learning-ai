@@ -340,7 +340,6 @@
         <li><b>Aprender</b>: cada línea se puede seguir hasta el paper (los comentarios citan Vaswani et al. 2017 §3.2).</li>
       </ul>
       <p><b>¿Se pierde velocidad?</b> No: la capa de Keras hace las mismas multiplicaciones (con <code>einsum</code>) y ninguna de las dos usa atención fusionada tipo FlashAttention (Dao et al. 2022), que en TensorFlow no viene incluida. Además, con ventanas de 256 tokens la atención en sí es poca parte del cómputo: por token y por capa, QKᵀ y pesos·V cuestan unas 4·T·d operaciones frente a 24·d² de las proyecciones y la FFN, una fracción de T/(6d) ≈ 7 % en Biscay v3 (T = 256, d = 640). FlashAttention ahorra sobre todo memoria cuando T es grande.</p>
-      <p>Una mejora gratis que sí existe: juntar W_Q, W_K y W_V en una sola capa densa de 3d (una multiplicación en vez de tres, mismos parámetros y mismo resultado).</p>
     </details>
   </div>
 

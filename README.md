@@ -232,6 +232,10 @@ Mismo esqueleto que Florianópolis v5 (BPE 8192, contexto 256, pre-norm, tabla d
 | Schiphol v1 | 34_schiphol63Mparams | ~63M | 768 | 8 | 3072 | 12 | 256 | 16 | WikiText-103 + más FineWeb-Edu | ~1.3B | fallido: loss estancada en ~6,0 (LR y warmup muy agresivos) |
 | **Schiphol v2** | 37_schiphol_v2_38Mparams_moe | ~176M totales, **~38M activos** | 640 | 8 | 8 expertos × 1280 (SwiGLU, top-1) | 10 | 256 | 32 | mismos datos que Biscay v3 | ~867M | entrenado: **1.070 bits/byte** en WikiText test, BLiMP 77.0%, LAMBADA 16.2%, sentido común 47.4% (mismo cómputo activo que Biscay v3) |
 
+Ideas para una familia futura (no aplicadas en ningún modelo):
+
+- **Atención con W_Q, W_K y W_V juntas** en una sola `Dense(3d)`: una multiplicación en vez de tres, con los mismos parámetros y el mismo resultado. La atención se escribió a mano porque RoPE rota Q y K entre la proyección y QKᵀ, y `layers.MultiHeadAttention` no deja intervenir ese paso; la versión de Keras no es más rápida (tampoco usa atención fusionada).
+
 Pendiente para el benchmark (notebook 29): sumar modelos reales de referencia (Pythia-31M/70M, GPT-2 small) con las mismas pruebas. Un modelo bilingüe (español) iría aparte, con vocab ~16k y un benchmark en español.
 
 **Sentido común (web):** promedio de HellaSwag, PIQA, ARC-Easy y SciQ, cada uno normalizado por su azar antes de promediar:

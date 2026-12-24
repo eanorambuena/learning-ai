@@ -211,17 +211,14 @@ def moe_call_matmul(self, x, training=False):
     dimensiones y recién después suma: 'btec,btd->becd' con T = C = 256, E = 8, d = 640 crea un intermedio de
     1·256·8·256·640 floats = 1.3 GB, y el navegador falla al precargar. Con matmul el más grande es (E, C, ff).
     En evaluación C = T (ningún token se descarta), igual que el original. Sin las pérdidas auxiliares (solo
-    sirven para entrenar)."""
+    sirven para entrenar). Solo inferencia: la capacidad de expertos C del entrenamiento no aplica."""
     E, d = self.num_experts, self.embed_dim
     B, T = tf.shape(x)[0], tf.shape(x)[1]
     probs = tf.nn.softmax(self.router(tf.cast(x, tf.float32)), axis=-1)
     expert = tf.argmax(probs, axis=-1, output_type=tf.int32)
     gate = tf.reduce_max(probs, axis=-1)
     mask = tf.one_hot(expert, E, dtype=tf.float32)
-    if training:
-        C = tf.cast(tf.math.ceil(self.capacity_factor * tf.cast(T, tf.float32) / E), tf.int32)
-    else:
-        C = T
+    C = T   # evaluación: ningún token se descarta
     pos = (tf.cumsum(mask, axis=1) - 1.0) * mask
     keep = mask * tf.cast(pos < tf.cast(C, tf.float32), tf.float32)
     slot = tf.one_hot(tf.cast(tf.reduce_sum(pos * keep, -1), tf.int32), C, dtype=tf.float32)
@@ -320,7 +317,10 @@ def export(spec, out_dir, quantize=True):
     check[0, :32] = np.arange(1, 33)
     ref = wrapper.serve(tf.constant(check), tf.constant(32))['logits'].numpy()[0]
     plain = model(check[:, :32], training=False)[0, -1].numpy() if not spec['fixed_window'] else ref
-    print(f'   max |padded - sin padding| = {np.abs(ref - plain).max():.2e}', flush=True)
+    gap = np.abs(ref - plain).max()
+    print(f'   max |padded - sin padding| = {gap:.2e}', flush=True)
+    # el relleno a la derecha no debe cambiar los logits (máscara causal): si cambia, la web daría otro texto
+    assert np.allclose(ref, plain, atol=1e-3), f"{spec['id']}: el relleno cambia los logits ({gap:.2e})"
 
     dst = out_dir / spec['id']
     shutil.rmtree(dst, ignore_errors=True)

@@ -80,8 +80,11 @@
   .arch-grid { display:grid; gap:14px; grid-template-columns:minmax(0,1fr); }
   .arch-grid.two { grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); }
   .arch-card .meta { min-height:3.1em; }
-  .arch-card.wide { grid-column:1 / -1; } .arch-card.wide .arch-svg svg { max-width:940px; }  /* encoder-decoder: dos columnas, necesita el ancho completo */
-  .arch-svg svg { width:100%; max-width:560px; height:auto; display:block; margin:0 auto; }
+  .arch-diagram { margin-top:14px; overflow-x:auto; box-sizing:border-box; width:min(100vw - 24px, 1700px); margin-left:calc(50% - min(50vw - 12px, 850px)); }  /* a escala, un MoE de 8 experts necesita todo el ancho de la pantalla */
+  .arch-diagram svg { display:block; margin:0 auto; height:auto; }
+  .arch .lb, .arch .sb, .arch .bt { paint-order:stroke; stroke:var(--card); stroke-width:3px; stroke-linejoin:round; }  /* el texto que se sale de una caja angosta se lee igual */
+  .arch .mh { font-size:13px; font-weight:700; fill:var(--fg); } .arch .sep { stroke:var(--line); stroke-dasharray:2 4; }
+  .arch .head { stroke:var(--k); stroke-width:.8; opacity:.45; } .arch .scale path { stroke:var(--fg); stroke-width:1.3; fill:none; }
   .arch text { font-family:system-ui, sans-serif; }
   .arch .lb { font-size:12px; font-weight:600; fill:var(--fg); }
   .arch .sb, .arch .mt { font-size:10.5px; fill:var(--mute); }
@@ -313,22 +316,23 @@
   </div>
 
   <div class="tab" id="tab-arquitecturas" role="tabpanel" hidden>
-    <p class="sub">Cada diagrama sale de las celdas de hiperparámetros y del modelo de su notebook, así se ve lo que de verdad cambia entre versiones: dónde va la norma y cuál es, cómo entra la posición, qué hay en la FFN. Pasa el mouse por un bloque para ver qué hace. Al comparar, lo que cambia queda marcado con ≠.</p>
+    <p class="sub">Cada diagrama sale de las celdas de hiperparámetros y del modelo de su notebook, así se ve lo que de verdad cambia entre versiones: dónde va la norm y cuál es, cómo entra el positional encoding, qué hay en la FFN. <b>El ancho de cada caja está a escala</b> (dimensiones del vector), igual para los dos modelos: un modelo más ancho se ve más ancho, la FFN se abre de d_model a su capa oculta, y un MoE de 8 experts es 8 FFN lado a lado. Al comparar, los dos van en un mismo diagrama, fila a fila, y lo que cambia queda marcado con ≠. Pasa el mouse por un componente para ver qué hace.</p>
     <div class="controls">
       <label>Modelo <select id="arch-a"></select></label>
       <label>comparar con <select id="arch-b"></select></label>
       <button class="expand-btn" id="arch-swap" type="button">⇄ intercambiar</button>
-      <label><input type="checkbox" id="arch-detail"> ver dentro de la atención</label>
+      <label><input type="checkbox" id="arch-detail"> ver dentro de la attention</label>
     </div>
     <p class="meta" id="arch-summary"></p>
     <p class="legend" id="arch-legend"></p>
-    <section id="arch-diagrams" class="arch-grid" style="margin-top:14px"></section>
+    <section id="arch-cards" class="arch-grid" style="margin-top:14px"></section>
+    <div class="card arch-diagram" id="arch-diagrams"></div>
     <h3 style="margin:28px 0 8px">Hiperparámetros</h3>
     <div class="scroll" id="arch-table"></div>
     <h3 style="margin:28px 0 8px">Resultados</h3>
     <div class="scroll" id="arch-results"></div>
-    <h3 style="margin:28px 0 8px">Ancho contra profundidad</h3>
-    <p class="sub">Cada punto es un modelo (los que comparten forma van juntos; pasa el mouse para ver cuáles). Los rayos desde el origen son proporciones fijas de ancho por capa: dos modelos sobre el mismo rayo tienen la misma forma, uno más grande que el otro. La forma importa poco mientras d/L quede en un rango amplio (Kaplan et al. 2020, fig. 5); Chinchilla (Hoffmann et al. 2022) no fija la forma, sino cuántos tokens por parámetro entrenar (~20).</p>
+    <h3 style="margin:28px 0 8px">Ancho (d_model) contra profundidad (layers)</h3>
+    <p class="sub">Cada punto es un modelo (los que comparten forma van juntos; pasa el mouse para ver cuáles). Los rayos desde el origen son proporciones fijas de d_model por layer: dos modelos sobre el mismo rayo tienen la misma forma, uno más grande que el otro. La forma importa poco mientras d/L quede en un rango amplio (Kaplan et al. 2020, fig. 5); Chinchilla (Hoffmann et al. 2022) no fija la forma, sino cuántos tokens por parámetro entrenar (~20).</p>
     <div class="card" id="arch-shape"></div>
     <details class="card arch-why">
       <summary><b>¿Por qué la atención está escrita a mano y no con <code>layers.MultiHeadAttention</code>?</b></summary>

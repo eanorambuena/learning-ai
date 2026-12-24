@@ -76,6 +76,40 @@
   .lesson h3 { font-size:17px; margin:22px 0 6px; }
   .lesson p, .lesson li { margin: 0 0 10px; }
   .lesson ol { padding-left: 22px; margin: 0 0 10px; }
+  /* explorador de arquitecturas (arquitecturas.js) */
+  .arch-grid { display:grid; gap:14px; grid-template-columns:minmax(0,1fr); }
+  .arch-grid.two { grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); }
+  .arch-card .meta { min-height:3.1em; }
+  .arch-card.wide { grid-column:1 / -1; }  /* encoder-decoder: dos columnas, necesita el ancho completo */
+  .arch-svg svg { width:100%; max-width:560px; height:auto; display:block; margin:0 auto; }
+  .arch text { font-family:system-ui, sans-serif; }
+  .arch .lb { font-size:12px; font-weight:600; fill:var(--fg); }
+  .arch .sb, .arch .mt { font-size:10.5px; fill:var(--mute); }
+  .arch .bt { font-size:11px; fill:var(--mute); font-weight:600; letter-spacing:.02em; }
+  .arch .op { font-size:13px; fill:var(--fg); }
+  .arch .edge, .arch .res, .arch .xlink, .arch .fan { stroke:var(--mute); stroke-width:1.2; fill:none; }
+  .arch .res { stroke-dasharray:3 3; }
+  .arch .xlink { stroke:var(--k-attn); stroke-width:1.6; }
+  .arch .ahp { fill:var(--mute); }
+  .arch .block rect { fill:none; stroke:var(--line); stroke-width:1.5; }
+  .arch .block.diff rect { stroke:var(--accent); stroke-dasharray:6 4; }
+  .arch .block.diff .bt { fill:var(--accent); }
+  .arch .add circle { fill:var(--card); stroke:var(--mute); } .arch .add path { stroke:var(--fg); stroke-width:1.4; }
+  .arch .node { --k:var(--mute); }
+  .arch .nb { fill:color-mix(in srgb, var(--k) 15%, var(--card)); stroke:var(--k); stroke-width:1.3; }
+  .arch .mini { fill:var(--card); stroke:var(--k); }
+  .arch .exp { fill:var(--card); stroke:var(--k); } .arch .exp.on { fill:var(--k); }
+  .arch .fan { stroke:var(--k); opacity:.35; } .arch .fan.on { opacity:1; stroke-width:1.8; }
+  .arch .node.diff .nb { stroke:var(--accent); stroke-width:2.5; stroke-dasharray:6 3; }
+  .arch .neq { fill:var(--accent); font-size:16px; font-weight:700; }
+  .arch .pill rect { fill:var(--k-pe); } .arch .pill text { fill:#1c1c1a; font-size:10px; font-weight:700; }
+  :root { --k-emb:#4fa3e0; --k-pe:#e6a000; --k-ln:#009e73; --k-rms:#cc79a7; --k-attn:#d55e00; --k-ffn:#1d4e9e; --k-glu:#8a3fd6; --k-moe:#b8860b; }
+  @media (prefers-color-scheme: dark) { :root { --k-emb:#56b4e9; --k-ffn:#6f8ff0; --k-glu:#b48cf5; --k-moe:#e0b84a; --k-attn:#e0661a; --k-ln:#14b38a; --k-rms:#d68ab5; } }
+  .k-io{--k:var(--mute)} .k-emb,.k-out{--k:var(--k-emb)} .k-pe{--k:var(--k-pe)} .k-ln{--k:var(--k-ln)} .k-rms{--k:var(--k-rms)}
+  .k-attn{--k:var(--k-attn)} .k-ffn{--k:var(--k-ffn)} .k-glu{--k:var(--k-glu)} .k-moe{--k:var(--k-moe)}
+  #arch-legend span::before { background:var(--k); }
+  .arch-table td { white-space:normal; text-align:left; } .arch-table th { text-align:left; }
+  .arch-table tr.diff td { color:var(--accent); font-weight:600; } .arch-table tr.diff td:first-child::before { content:'≠ '; }
   footer { margin-top:30px; font-size:13px; color:var(--mute); }
   a { color: inherit; }
 </style>
@@ -87,6 +121,7 @@
     <a href="#lenguaje" role="tab" data-tab="lenguaje">Lenguaje</a>
     <a href="#traductores" role="tab" data-tab="traductores">Traductores</a>
     <a href="#imagenes" role="tab" data-tab="imagenes">Imágenes</a>
+    <a href="#arquitecturas" role="tab" data-tab="arquitecturas">Arquitecturas</a>
   </nav>
 
   <div class="tab" id="tab-lenguaje" role="tabpanel">
@@ -260,6 +295,20 @@
     </article>
   </div>
 
+  <div class="tab" id="tab-arquitecturas" role="tabpanel" hidden>
+    <p class="sub">Cada diagrama sale de las celdas de hiperparámetros y del modelo de su notebook, así se ve lo que de verdad cambia entre versiones: dónde va la norma y cuál es, cómo entra la posición, qué hay en la FFN. Pasa el mouse por un bloque para ver qué hace. Al comparar, lo que cambia queda marcado con ≠.</p>
+    <div class="controls">
+      <label>Modelo <select id="arch-a"></select></label>
+      <label>comparar con <select id="arch-b"></select></label>
+      <button class="expand-btn" id="arch-swap" type="button">⇄ intercambiar</button>
+    </div>
+    <p class="meta" id="arch-summary"></p>
+    <p class="legend" id="arch-legend"></p>
+    <section id="arch-diagrams" class="arch-grid" style="margin-top:14px"></section>
+    <h3 style="margin:28px 0 8px">Hiperparámetros</h3>
+    <div class="scroll" id="arch-table"></div>
+  </div>
+
   <footer>
     <span id="status"></span> ·
     <a href="https://github.com/eanorambuena/learning-ai/tree/main/notebooks/nlp">notebooks</a>
@@ -269,7 +318,7 @@
   // pestañas por tipo de modelo; para agregar un tipo (clasificadores, imágenes…): un <a data-tab> y un <div class="tab">
   function showTab() {
     const tabs = [...document.querySelectorAll('.tabs a')];
-    const id = location.hash.slice(1);
+    const id = location.hash.slice(1).split('?')[0];  // #arquitecturas?a=…&b=… guarda la comparación
     const cur = tabs.some(t => t.dataset.tab === id) ? id : tabs[0].dataset.tab;
     for (const t of tabs) {
       t.setAttribute('aria-selected', t.dataset.tab === cur);
@@ -280,5 +329,6 @@
 </script>
 <script type="module" src="app.js"></script>
 <script type="module" src="image.js"></script>
+<script type="module" src="arquitecturas.js"></script>
 </body>
 </html>

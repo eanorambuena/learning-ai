@@ -17,6 +17,7 @@ Idea:
 import json, os, shutil, subprocess, tempfile, threading
 
 import h5py
+import numpy as np
 
 CHUNK_STEPS = 1000
 SHARD_BYTES = 90 * 2**20  # < 100 MB (sirve también para git)
@@ -205,6 +206,42 @@ def fetch_extra(name, prefix, out_path):
         shutil.rmtree(stage, ignore_errors=True)
 
 
+# Estado de los generadores aleatorios de Keras (Dropout y otros SeedGenerator). BackupAndRestore no los guarda:
+# sin esto, al retomar las máscaras de dropout difieren de las de una corrida sin corte (entrena bien, pero no es
+# idéntico). Se guardan junto al backup de cada tramo (y en meta.json del release) y se restauran al retomar.
+SEEDS_FILE = 'seeds.json'
+
+
+def _seed_vars(model):
+    return [v for v in model.variables if 'seed_generator_state' in v.path]
+
+
+def _read_seeds(backup_dir):
+    try:
+        return json.load(open(os.path.join(backup_dir, SEEDS_FILE)))
+    except (OSError, ValueError):
+        return None
+
+
+def save_seeds(model, backup_dir, epoch):
+    seeds = [[v.path, [int(x) for x in v.numpy().ravel()]] for v in _seed_vars(model)]
+    tmp = os.path.join(backup_dir, SEEDS_FILE + '.tmp')
+    json.dump(dict(epoch=epoch, seeds=seeds), open(tmp, 'w'))
+    os.replace(tmp, os.path.join(backup_dir, SEEDS_FILE))
+
+
+def restore_seeds(model, backup_dir, epoch):
+    """Restaura los SeedGenerator guardados al final del tramo `epoch`. Devuelve cuántos restauró (0 si no hay o no calzan)."""
+    saved, vs = _read_seeds(backup_dir), _seed_vars(model)
+    if not saved or saved.get('epoch') != epoch or len(saved['seeds']) != len(vs):
+        if vs:
+            print(f'[seeds] sin estado de dropout para el tramo {epoch}: las máscaras no serán idénticas a una corrida sin corte', flush=True)
+        return 0
+    for v, (_, vals) in zip(vs, saved['seeds']):
+        v.assign(np.asarray(vals, dtype=v.dtype).reshape(v.shape))
+    return len(vs)
+
+
 class ReleaseSync:
     """Sube el backup local (pesos + AdamW + epoch) troceado a un GitHub Release, en segundo plano.
 
@@ -231,9 +268,12 @@ class ReleaseSync:
             # copia consistente del backup antes de trocear (Keras puede reescribirlo en el próximo tramo)
             w = os.path.join(stage, 'latest.weights.h5')
             shutil.copy(os.path.join(self.backup_dir, 'latest.weights.h5'), w)
+            seeds = _read_seeds(self.backup_dir)
             parts = save_sharded(w, stage, f'{self.name}_e{epoch}')
             os.remove(w)
             meta = dict(epoch=epoch, parts=[os.path.basename(p) for p in parts])
+            if seeds and seeds.get('epoch') == epoch:
+                meta['seeds'] = seeds['seeds']
             mp = os.path.join(stage, 'meta.json')
             json.dump(meta, open(mp, 'w'))
             self._ensure_release()
@@ -298,6 +338,8 @@ class ReleaseSync:
             merge_shards(stage, prefix, os.path.join(self.backup_dir, 'latest.weights.h5'))
             json.dump(dict(epoch=meta['epoch'], batch=0),
                       open(os.path.join(self.backup_dir, 'training_metadata.json'), 'w'))
+            if 'seeds' in meta:
+                json.dump(dict(epoch=meta['epoch'], seeds=meta['seeds']), open(os.path.join(self.backup_dir, SEEDS_FILE), 'w'))
             print(f'[release] backup bajado de {self.tag}: tramo {meta["epoch"]}')
             return meta['epoch']
         finally:
@@ -410,9 +452,14 @@ def make_callbacks(keras, name, backup_dir, sync=True, total=None, keep=None):
         _done, _total = start, total
         def on_train_begin(self, logs=None):
             self._total = total or (self.params or {}).get('epochs')
+            if start:
+                n = restore_seeds(self.model, backup_dir, start)
+                if n:
+                    print(f'[seeds] restaurados {n} generadores de dropout del tramo {start}', flush=True)
             _lock(update_lock, name, 'en curso', ultimo_tramo=start, total_tramos=self._total)
         def on_epoch_end(self, epoch, logs=None):
             self._done = epoch + 1
+            save_seeds(self.model, backup_dir, epoch + 1)   # antes de subir: el upload lo copia al meta.json
             rs.after_backup(epoch + 1)
             # solo local, sin commit: si se corta a la fuerza, `pausado` lo commitea con el tramo real
             _lock(update_lock, name, 'en curso', push=False, ultimo_tramo=epoch + 1,

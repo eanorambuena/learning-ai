@@ -299,6 +299,18 @@ const blimpText = m => `${(100 * m.blimp_covered).toFixed(1)}%` + (BLIMP_N ? ` �
 const whisker = (x, yLo, yHi) => `<g class="ci" stroke="var(--c)" stroke-opacity=".55" stroke-width="1.2"><line x1="${x}" x2="${x}" y1="${yLo}" y2="${yHi}"/>` +
   `<line x1="${x - 3}" x2="${x + 3}" y1="${yLo}" y2="${yLo}"/><line x1="${x - 3}" x2="${x + 3}" y1="${yHi}" y2="${yHi}"/></g>`;
 
+// Zonas de hover (círculos transparentes): radio 14 salvo que choquen, entonces la mitad de la distancia al vecino
+// más cercano (mínimo 4), y todas encima de las marcas: cada punto muestra su propio tooltip (Biscay v3 quedaba tapado por Schiphol v2)
+function fitHits(svg) {
+  const hs = [...svg.querySelectorAll('circle[fill="transparent"]')], xy = h => [+h.getAttribute('cx'), +h.getAttribute('cy')];
+  for (const h of hs) {
+    const [x, y] = xy(h);
+    const d = Math.min(28, ...hs.filter(o => o !== h).map(o => { const [a, b] = xy(o); return Math.hypot(a - x, b - y); }));
+    h.setAttribute('r', Math.max(4, d / 2));
+    svg.appendChild(h);
+  }
+}
+
 function familyChart(box, models) {
   // Inteligencia por familia: BLiMP en vocab (el único examen que corren todos) según la versión.
   const W = 640, H = 420, L = 44, R = 150, T = 12, B = 44;
@@ -363,6 +375,7 @@ function familyChart(box, models) {
     });
     svg.appendChild(grp);
   }
+  fitHits(svg);
   box.appendChild(svg);
   box.insertAdjacentHTML('beforeend', '<div class="legend shapes">' + FAMILIES.map(([n, c], i) =>
     `<span class="${c}"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8,8${SHAPES[i]}" fill="var(--c)"/></svg>${n}</span>`).join('') + '</div>');
@@ -460,6 +473,7 @@ function roadmapChart(box, models) {
     add(FAMILIES[fi][1], SHAPES[fi], X(activeOf(m)), Y(100 * m.blimp_covered), true, m.family,
       `<b>${esc(m.title)}</b><br>BLiMP en vocab ${blimpText(m)} · ${paramsText(m)}`, LABEL_POS[m.family]);
   });
+  fitHits(svg);
   box.appendChild(svg);
   $('#roadmap-table').innerHTML = '<thead><tr><th>Familia</th><th>Modelo</th><th>Params</th><th>BLiMP en vocab</th></tr></thead><tbody>' +
     best.map(m => `<tr><td>${esc(m.family)}</td><td>${esc(m.title)}</td><td>${m.active_params ? `${(m.active_params / 1e6).toFixed(1)}M activos (${(m.params / 1e6).toFixed(1)}M totales)` : `${(m.params / 1e6).toFixed(1)}M`}</td><td>${(100 * m.blimp_covered).toFixed(1)}%</td></tr>`).join('') + '</tbody>';
@@ -513,6 +527,7 @@ function compressChart(box, models) {
     });
     svg.appendChild(grp);
   }
+  fitHits(svg);
   box.appendChild(svg);
 }
 

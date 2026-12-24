@@ -80,7 +80,7 @@
   .arch-grid { display:grid; gap:14px; grid-template-columns:minmax(0,1fr); }
   .arch-grid.two { grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); }
   .arch-card .meta { min-height:3.1em; }
-  .arch-card.wide { grid-column:1 / -1; }  /* encoder-decoder: dos columnas, necesita el ancho completo */
+  .arch-card.wide { grid-column:1 / -1; } .arch-card.wide .arch-svg svg { max-width:940px; }  /* encoder-decoder: dos columnas, necesita el ancho completo */
   .arch-svg svg { width:100%; max-width:560px; height:auto; display:block; margin:0 auto; }
   .arch text { font-family:system-ui, sans-serif; }
   .arch .lb { font-size:12px; font-weight:600; fill:var(--fg); }

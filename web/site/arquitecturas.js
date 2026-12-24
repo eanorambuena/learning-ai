@@ -77,7 +77,7 @@ const MODELS = [
   { id: 'vero_v0', name: 'Vero v0', family: 'Vero', nb: '36_vero_v0_attention_is_all_you_need.ipynb', encdec: true,
     tokens: 'bpe', vocab: 37000, window: 128, d: 512, table: 512, scale: true, layers: 6, heads: 8, ff: 2048, act: 'relu',
     norm: 'ln', normPos: 'post', pos: 'sin', out: 'tied', dropout: 0.1, params: 65e6, approx: true,
-    data: 'en→es: Europarl, News Commentary y ONU (4,5M pares)', status: 'sin resultados aún',
+    data: 'en→es: Europarl, News Commentary y ONU (4,5M pares)', status: 'entrenando',
     change: 'Traductor: réplica literal del Transformer Base de Attention Is All You Need. Encoder y decoder de 6 capas post-norm, atención cruzada en el decoder, un embedding compartido ×√d atado a la salida, label smoothing 0,1 y beam search de 4.' },
 ];
 

@@ -502,7 +502,7 @@ function compressChart(box, models) {
     if (Math.log10(p) >= x0 && Math.log10(p) <= x1) g += `<text x="${Xp(p)}" y="${H - 12}" text-anchor="middle">${fmtP(p)}</text>`;
   }
   g += `<text x="${(W - R + L) / 2}" y="${H}" text-anchor="middle">parámetros activos (escala log)</text>`;
-  box.innerHTML = `<h3>Compresión: la métrica más fiel (desde Florianópolis)</h3><p class="note">Bytes por bit (= 1 / bits por byte: cuánto texto cabe en cada bit de predicción; mayor es mejor) en texto que ningún modelo vio: WikiText test y FineWeb-Edu held-out con igual peso, para no favorecer a la familia que entrenó con uno de los dos. Predecir bien es comprimir, y la compresión sigue casi en línea recta a la inteligencia medida en otros exámenes (Huang et al. 2024). Con millones de bytes, su error es mínimo. Solo modelos BPE: los de palabras no pueden puntuar todo el texto.</p>`;
+  box.innerHTML = `<h3>Compresión: la métrica más fiel (desde Florianópolis)</h3><p class="note">Bytes por bit (= 1 / bits por byte: cuánto texto cabe en cada bit de predicción; mayor es mejor) en texto que ningún modelo vio: WikiText test y FineWeb-Edu held-out con igual peso, para no favorecer a la familia que entrenó con uno de los dos. Predecir bien es comprimir, y la compresión sigue casi en línea recta a la inteligencia medida en otros exámenes (Huang et al. 2024). Con millones de bytes, su error es mínimo. Solo modelos BPE: los de palabras no pueden puntuar todo el texto. Eje x: parámetros activos; con MoE, el punto fantasma son los totales.</p>`;
   const svg = document.createElementNS(SVGNS, 'svg');
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', 'Bytes por bit por versión de cada familia BPE');
@@ -517,7 +517,12 @@ function compressChart(box, models) {
     grp.innerHTML = inner;
     fam.forEach((m, i) => {
       const t = fam.length > 1 ? i / (fam.length - 1) : 1, y = Y(val(m));
-      if (m.active_params) grp.insertAdjacentHTML('beforeend', ghostLink(X(m), Xp(m.params), y) + ghostMark(SHAPES[fi], Xp(m.params), y));
+      if (m.active_params) {   // fantasma en los parámetros totales, con su tooltip como en los otros gráficos
+        grp.insertAdjacentHTML('beforeend', ghostLink(X(m), Xp(m.params), y) + ghostMark(SHAPES[fi], Xp(m.params), y));
+        const gh = document.createElementNS(SVGNS, 'circle');
+        Object.entries({ cx: Xp(m.params), cy: y, r: 14, fill: 'transparent' }).forEach(([a, b]) => gh.setAttribute(a, b));
+        tip(gh, `<b>${esc(m.title)}</b> (parámetros totales)<br>${paramsText(m)}`); grp.appendChild(gh);
+      }
       grp.insertAdjacentHTML('beforeend', `<path d="M0,0${SHAPES[fi]}" transform="translate(${X(m)},${y}) scale(${Z * MARK_SCALE * (0.5 + 0.7 * t)})" fill="var(--c)" fill-opacity="${0.3 + 0.7 * t}" stroke="var(--c)" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
       if (fam.length > 1) grp.insertAdjacentHTML('beforeend', `<text x="${X(m) - 13}" y="${y + 4}" text-anchor="end" font-size="11">v${versionOf(m)}</text>`);   // versión: para seguir la trayectoria
       const hit = document.createElementNS(SVGNS, 'circle');

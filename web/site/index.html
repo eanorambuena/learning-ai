@@ -67,7 +67,7 @@
   .chart svg .val { fill:var(--fg); font-size:11px; font-weight:600; }
   .chart svg .grid { stroke:var(--line); stroke-width:1; }
   .legend { display:flex; flex-wrap:wrap; gap:14px; font-size:13px; color:var(--mute); margin:4px 0 0; }
-  .legend span::before { content:''; display:inline-block; width:10px; height:10px; border-radius:3px; background:var(--c); margin-right:6px; vertical-align:-1px; }
+  .legend span::before, #arch-legend a::before { content:''; display:inline-block; width:10px; height:10px; border-radius:3px; background:var(--c); margin-right:6px; vertical-align:-1px; }
   .legend.shapes span::before { display:none; }
   .chart .legend.shapes svg { width:14px; height:14px; display:inline-block; vertical-align:-2px; margin-right:5px; overflow:visible; }
   .tip { position:fixed; pointer-events:none; background:var(--fg); color:var(--bg); font-size:12px; padding:6px 9px; border-radius:6px; white-space:nowrap; z-index:9; }
@@ -103,13 +103,30 @@
   .arch .node.diff .nb { stroke:var(--accent); stroke-width:2.5; stroke-dasharray:6 3; }
   .arch .neq { fill:var(--accent); font-size:16px; font-weight:700; }
   .arch .pill rect { fill:var(--k-pe); } .arch .pill text { fill:#1c1c1a; font-size:10px; font-weight:700; }
-  :root { --k-emb:#4fa3e0; --k-pe:#e6a000; --k-ln:#009e73; --k-rms:#cc79a7; --k-attn:#d55e00; --k-ffn:#1d4e9e; --k-glu:#8a3fd6; --k-moe:#b8860b; }
-  @media (prefers-color-scheme: dark) { :root { --k-emb:#56b4e9; --k-ffn:#6f8ff0; --k-glu:#b48cf5; --k-moe:#e0b84a; --k-attn:#e0661a; --k-ln:#14b38a; --k-rms:#d68ab5; } }
+  :root { --k-emb:#4fa3e0; --k-pe:#e6a000; --k-ln:#009e73; --k-rms:#cc79a7; --k-attn:#d55e00; --k-ffn:#1d4e9e; --k-glu:#8a3fd6; --k-moe:#b8860b; --k-w2v:#7a6a00; }
+  @media (prefers-color-scheme: dark) { :root { --k-emb:#56b4e9; --k-ffn:#6f8ff0; --k-glu:#b48cf5; --k-moe:#e0b84a; --k-attn:#e0661a; --k-ln:#14b38a; --k-rms:#d68ab5; --k-w2v:#d4c44a; } }
   .k-io{--k:var(--mute)} .k-emb,.k-out{--k:var(--k-emb)} .k-pe{--k:var(--k-pe)} .k-ln{--k:var(--k-ln)} .k-rms{--k:var(--k-rms)}
-  .k-attn{--k:var(--k-attn)} .k-ffn{--k:var(--k-ffn)} .k-glu{--k:var(--k-glu)} .k-moe{--k:var(--k-moe)}
+  .k-attn{--k:var(--k-attn)} .k-ffn{--k:var(--k-ffn)} .k-glu{--k:var(--k-glu)} .k-moe{--k:var(--k-moe)} .k-w2v{--k:var(--k-w2v)}
   #arch-legend span::before { background:var(--k); }
   .arch-table td { white-space:normal; text-align:left; } .arch-table th { text-align:left; }
   .arch-table tr.diff td { color:var(--accent); font-weight:600; } .arch-table tr.diff td:first-child::before { content:'≠ '; }
+  .shape { text-align:center; margin:4px 0 8px; } .shape svg { width:220px; max-width:60%; height:auto; display:block; margin:0 auto 2px; }
+  .shape .layer { fill:var(--k-attn); opacity:.75; } .shape .layer.enc { fill:var(--k-emb); }
+  .shapemap { width:100%; max-width:720px; height:auto; display:block; margin:0 auto; }
+  .shapemap .lead { stroke:var(--mute); opacity:.5; }
+  .shapemap .ray { stroke:var(--mute); stroke-dasharray:3 4; opacity:.6; }
+  .shapemap .pt circle { fill:var(--mute); opacity:.7; } .shapemap .pt text { font-size:10px; fill:var(--mute); }
+  .shapemap .pt.a circle, .shapemap .pt.b circle { fill:var(--accent); opacity:1; } .shapemap .pt.a text, .shapemap .pt.b text { fill:var(--fg, currentColor); font-weight:700; }
+  .pbar-wrap { margin-top:10px; } .pbar { display:flex; height:14px; border-radius:7px; overflow:hidden; margin:4px 0; }
+  .pbar span { background:var(--k); min-width:1px; } .legend.small { font-size:12px; }
+  .legend.small span::before { background:var(--k); }
+  #arch-legend a { color:inherit; text-decoration:none; margin-right:14px; } #arch-legend a::before { background:var(--k); }
+  .arch-table td.win { font-weight:700; color:var(--accent); }
+  svg.arch .capsule rect { fill:none; stroke:var(--k-w2v); stroke-width:1.5; stroke-dasharray:5 3; }
+  svg.arch .capsule .ct { font-size:10px; fill:var(--k-w2v); font-weight:600; }
+  svg.arch .block.inh > rect { stroke-dasharray:6 3; }
+  svg.arch .pill.new rect { fill:var(--accent); } svg.arch .pill.new text { fill:#fff; font-size:9px; font-weight:700; }
+  .arch-why { margin-top:28px; } .arch-why summary { cursor:pointer; } .arch-why li { margin:6px 0; }
   footer { margin-top:30px; font-size:13px; color:var(--mute); }
   a { color: inherit; }
 </style>
@@ -301,12 +318,30 @@
       <label>Modelo <select id="arch-a"></select></label>
       <label>comparar con <select id="arch-b"></select></label>
       <button class="expand-btn" id="arch-swap" type="button">⇄ intercambiar</button>
+      <label><input type="checkbox" id="arch-detail"> ver dentro de la atención</label>
     </div>
     <p class="meta" id="arch-summary"></p>
     <p class="legend" id="arch-legend"></p>
     <section id="arch-diagrams" class="arch-grid" style="margin-top:14px"></section>
     <h3 style="margin:28px 0 8px">Hiperparámetros</h3>
     <div class="scroll" id="arch-table"></div>
+    <h3 style="margin:28px 0 8px">Resultados</h3>
+    <div class="scroll" id="arch-results"></div>
+    <h3 style="margin:28px 0 8px">Ancho contra profundidad</h3>
+    <p class="sub">Cada punto es un modelo (los que comparten forma van juntos; pasa el mouse para ver cuáles). Los rayos desde el origen son proporciones fijas de ancho por capa: dos modelos sobre el mismo rayo tienen la misma forma, uno más grande que el otro. La forma importa poco mientras d/L quede en un rango amplio (Kaplan et al. 2020, fig. 5); Chinchilla (Hoffmann et al. 2022) no fija la forma, sino cuántos tokens por parámetro entrenar (~20).</p>
+    <div class="card" id="arch-shape"></div>
+    <details class="card arch-why">
+      <summary><b>¿Por qué la atención está escrita a mano y no con <code>layers.MultiHeadAttention</code>?</b></summary>
+      <p>Keras trae <code>MultiHeadAttention</code>, y el notebook 21 la usa para aprender. Desde Santiago, la atención de cada modelo es una clase propia de unas 30 líneas, por cuatro razones:</p>
+      <ul>
+        <li><b>RoPE</b> (Biscay v3 y Schiphol) rota Q y K <i>después</i> de proyectarlos y <i>antes</i> del producto QKᵀ. La capa de Keras no expone ese paso: habría que heredarla y reescribir su método interno, que es más código y más frágil que escribirla entera.</li>
+        <li><b>Precisión mixta</b>: los puntajes y el softmax se calculan en float32 aunque el resto vaya en bfloat16, y queda explícito en una línea.</li>
+        <li><b>Ver los pesos</b>: <code>return_attention</code> devuelve el mapa promedio de las cabezas para dibujarlo. Keras también puede, con <code>return_attention_scores</code>.</li>
+        <li><b>Aprender</b>: cada línea se puede seguir hasta el paper (los comentarios citan Vaswani et al. 2017 §3.2).</li>
+      </ul>
+      <p><b>¿Se pierde velocidad?</b> No: la capa de Keras hace las mismas multiplicaciones (con <code>einsum</code>) y ninguna de las dos usa atención fusionada tipo FlashAttention (Dao et al. 2022), que en TensorFlow no viene incluida. Además, con ventanas de 256 tokens la atención en sí es poca parte del cómputo: por token y por capa, QKᵀ y pesos·V cuestan unas 4·T·d operaciones frente a 24·d² de las proyecciones y la FFN, una fracción de T/(6d) ≈ 7 % en Biscay v3 (T = 256, d = 640). FlashAttention ahorra sobre todo memoria cuando T es grande.</p>
+      <p>Una mejora gratis que sí existe: juntar W_Q, W_K y W_V en una sola capa densa de 3d (una multiplicación en vez de tres, mismos parámetros y mismo resultado).</p>
+    </details>
   </div>
 
   <footer>

@@ -81,6 +81,26 @@ const MODELS = [
     change: 'Traductor: réplica literal del Transformer Base de Attention Is All You Need. Encoder y decoder de 6 capas post-norm, atención cruzada en el decoder, un embedding compartido ×√d atado a la salida, label smoothing 0,1 y beam search de 4.' },
 ];
 
+// Un modelo que es literalmente otro más un cambio: su bloque se dibuja como "bloque de <base>".
+const BASE = { biscay_v2: 'biscay', biscay_es: 'biscay', florianopolis_v5_es: 'florianopolis_v5',
+  schiphol_v2: 'biscay_v3', schiphol_v3: 'biscay_v3' };
+const BENCH_ID = { santiago_v5: 'mini_23_v3' };   // id del modelo en benchmarks.json, si difiere
+// Word2Vec v4 es un modelo propio, pre-entrenado aparte: Santiago, Andes y Ezeiza lo llevan adentro como embedding.
+const W2V = { name: 'Word2Vec v4', href: 'https://github.com/eanorambuena/learning-ai/blob/main/notebooks/myWord2Vec/v4/15_v4_word2vec_largevocab.ipynb' };
+
+// paper de cada componente (tooltip y leyenda)
+const REF = {
+  emb: ['Press & Wolf 2017 (salida atada)', 'https://arxiv.org/abs/1608.05859'],
+  pe: ['Vaswani et al. 2017 §3.5', 'https://arxiv.org/abs/1706.03762'],
+  ln: ['Ba et al. 2016 · Xiong et al. 2020 (pre-norm)', 'https://arxiv.org/abs/2002.04745'],
+  rms: ['Zhang & Sennrich 2019', 'https://arxiv.org/abs/1910.07467'],
+  attn: ['Vaswani et al. 2017 §3.2 · RoPE: Su et al. 2021', 'https://arxiv.org/abs/1706.03762'],
+  ffn: ['Vaswani et al. 2017 §3.3', 'https://arxiv.org/abs/1706.03762'],
+  glu: ['Shazeer 2020', 'https://arxiv.org/abs/2002.05202'],
+  moe: ['Fedus et al. 2021 (Switch) · Zoph et al. 2022', 'https://arxiv.org/abs/2101.03961'],
+  w2v: ['Mikolov et al. 2013', 'https://arxiv.org/abs/1301.3781'],
+};
+
 // ---------- explicación de cada tipo de componente (tooltip) ----------
 const KIND = {
   io: 'Entrada o salida del modelo.',
@@ -93,7 +113,9 @@ const KIND = {
   glu: 'SwiGLU (Shazeer 2020): W₂(SiLU(W₁x) ⊙ W₃x). Una compuerta multiplicativa; con 2/3 del ancho tiene los mismos parámetros que la FFN ReLU.',
   moe: 'Mixture of Experts (Switch, Fedus et al. 2021): un router elige 1 de E expertos por token. Los parámetros crecen ×E, pero el cómputo por token es el de una FFN.',
   out: 'Capa de salida: un logit por token del vocabulario.',
+  w2v: 'Modelo Word2Vec propio (skip-gram con muestreo negativo), entrenado antes y por separado. Sus vectores inicializan la tabla de embedding, que después se sigue entrenando.',
 };
+const tip = k => KIND[k] + (REF[k] ? ` — ${REF[k][0]}` : '');
 
 // ---------- pasos del diagrama ----------
 // Cada nodo lleva una clave estable (para emparejarlo al comparar) y su texto visible (si difiere, se marca).
@@ -102,10 +124,13 @@ const fmt = n => n.toLocaleString('es-CL');
 const short = n => n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e8 ? 0 : 1).replace('.', ',').replace(/,0$/, '')}M` : `${Math.round(n / 1e3)}K`;
 const normName = m => m.norm === 'rms' ? 'RMSNorm' : 'LayerNorm';
 
-function attnBox(m, key = 'attn', label = 'Atención causal') {
+let DETAIL = false;   // "ver dentro de la atención"
+
+function attnBox(m, key = 'attn', label = 'Atención causal', { mask = true, cross = false } = {}) {
   const hd = m.d / m.heads;
-  const sub = m.pos === 'rope' ? 'Q K V O sin sesgo · RoPE en Q y K' : 'Q K V O';
-  return box(key, 'attn', `${label} · ${m.heads}×${hd}`, sub, m.pos === 'rope' ? { pill: 'RoPE' } : {});
+  const sub = `Q K V O ${m.encdec ? 'con' : 'sin'} sesgo${m.pos === 'rope' ? ' · RoPE en Q y K' : ''}`;
+  return box(key, 'attn', `${label} · ${m.heads}×${hd}`, sub,
+    { ...(m.pos === 'rope' ? { pill: 'RoPE' } : {}), ...(DETAIL ? { t: 'attnx', mask, cross, rope: m.pos === 'rope', hd } : {}) });
 }
 
 function ffnStep(m) {
@@ -135,11 +160,12 @@ function embedSteps(m, p = '') {
   const s = [];
   const vocab = short(m.vocab);
   if (m.table !== m.d) {
-    s.push(box(p + 'emb', 'emb', `Embedding ${vocab}×${m.table}`, m.tokens === 'w2v' ? 'inicializado con Word2Vec' : 'tabla chica'));
+    s.push(box(p + 'emb', 'emb', `Embedding ${vocab}×${m.table}`, m.tokens === 'w2v' ? 'vectores de Word2Vec, entrenable' : 'tabla chica',
+      m.tokens === 'w2v' ? { capsule: W2V } : {}));
     s.push(box(p + 'proj', 'emb', `Proyección ${m.table}→${m.d}`, 'cuello de botella'));
   } else {
     const parts = [m.tokens === 'w2v' ? 'Word2Vec entrenable' : '', m.scale ? '×√d' : '', m.encdec ? 'compartido en/es' : ''].filter(Boolean);
-    s.push(box(p + 'emb', 'emb', `Embedding ${vocab}×${m.d}`, parts.join(' · ')));
+    s.push(box(p + 'emb', 'emb', `Embedding ${vocab}×${m.d}`, parts.join(' · '), m.tokens === 'w2v' ? { capsule: W2V } : {}));
   }
   if (m.pos === 'sin') s.push(box(p + 'pe', 'pe', '+ posición sinusoidal', 'sumada a la entrada'));
   return s;
@@ -156,25 +182,35 @@ function outSteps(m) {
   return s;
 }
 
+// Si el modelo hereda el bloque de otro, devuelve { name, swapped: claves de los nodos que cambió }.
+function inherited(m) {
+  const b = BASE[m.id] && byId(BASE[m.id]);
+  if (!b) return null;
+  const mine = new Map(), theirs = new Map();
+  const walk = (steps, map) => steps.forEach(s => { if (s.key) map.set(s.key, sig(s)); });
+  walk(blockSteps(m), mine); walk(blockSteps(b), theirs);
+  return { name: b.name, swapped: [...mine].filter(([k, v]) => theirs.get(k) !== v).map(([k]) => k) };
+}
+
 function columns(m) {
   if (!m.encdec) {
     return [[
       box('in', 'io', m.tokens === 'w2v' ? 'Palabras' : 'Tokens BPE', `vocab ${fmt(m.vocab)} · ventana ${m.window}`),
       ...embedSteps(m),
-      { t: 'block', key: 'block', n: m.layers, steps: blockSteps(m) },
+      { t: 'block', key: 'block', n: m.layers, steps: blockSteps(m), base: inherited(m) },
       ...outSteps(m),
     ]];
   }
   const enc = [
     box('enc.in', 'io', 'Oración en inglés', `BPE conjunto ${short(m.vocab)} · ≤ ${m.window}`),
     ...embedSteps(m, 'enc.'),
-    { t: 'block', key: 'enc.block', title: 'Encoder', n: m.layers, steps: blockSteps(m, { attn: attnBox(m, 'enc.attn', 'Atención') }), anchor: 'enc' },
+    { t: 'block', key: 'enc.block', title: 'Encoder', n: m.layers, steps: blockSteps(m, { attn: attnBox(m, 'enc.attn', 'Atención', { mask: false }) }), anchor: 'enc' },
   ].map(s => s.t === 'block' ? { ...s, steps: s.steps.map(x => x.key ? { ...x, key: x.key.startsWith('enc.') ? x.key : 'enc.' + x.key } : x) } : s);
   const dec = [
     box('in', 'io', 'Traducción hasta t', 'desplazada un token'),
     ...embedSteps(m),
     { t: 'block', key: 'block', title: 'Decoder', n: m.layers,
-      steps: blockSteps(m, { cross: box('cross', 'attn', `Atención cruzada · ${m.heads}×${m.d / m.heads}`, 'Q del decoder · K, V del encoder', { target: 'enc' }) }) },
+      steps: blockSteps(m, { cross: { ...attnBox(m, 'cross', 'Atención cruzada', { mask: false, cross: true }), target: 'enc' } }) },
     ...outSteps(m),
   ];
   return [enc, dec];
@@ -186,7 +222,8 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 const sig = s => JSON.stringify([s.label, s.sub, s.foot, s.pill, s.n, s.title]);
 
 function nodeHeight(s) {
-  return s.t === 'moe' ? 114 : s.t === 'glu' ? 78 : s.t === 'add' ? 18 : s.t === 'res' ? 0 : BH;
+  if (s.capsule) return BH + 30;
+  return s.t === 'moe' ? 114 : s.t === 'glu' ? 78 : s.t === 'attnx' ? 132 : s.t === 'add' ? 18 : s.t === 'res' ? 0 : BH;
 }
 
 // Dibuja una columna de pasos centrada en cx desde y; devuelve el SVG y la y final. `diff(key, sig)` dice si se marca.
@@ -200,12 +237,13 @@ function drawColumn(steps, cx, y, ctx) {
     if (s.t === 'block') {
       const top = y + (prevBottom === null ? 0 : GAP);
       arrow(top);
-      const inner = drawColumn(s.steps, cx, top + 30, ctx);
+      const inner = drawColumn(s.steps, cx, top + 30, { ...ctx, swapped: s.base ? s.base.swapped : [] });
       const h = inner.y + PAD - top;
       const d = ctx.diff(s.key, sig(s)) ? ' diff' : '';
-      svg += `<g class="block${d}"><title>Se repite ${s.n} veces: la salida de una capa es la entrada de la siguiente.</title>` +
+      const from = s.base ? (s.base.swapped.length ? `bloque de ${s.base.name} · ` : `= bloque de ${s.base.name} · `) : '';
+      svg += `<g class="block${d}${s.base ? ' inh' : ''}"><title>Se repite ${s.n} veces: la salida de una capa es la entrada de la siguiente.${s.base ? ` Es el bloque de ${s.base.name}${s.base.swapped.length ? ' con un componente cambiado (marcado "nuevo")' : ', sin cambios'}.` : ''}</title>` +
         `<rect x="${cx - BW / 2 - PAD - 18}" y="${top}" width="${BW + 2 * PAD + 36}" height="${h}" rx="12"/>` +
-        `<text class="bt" x="${cx - BW / 2 - PAD - 8}" y="${top + 19}">${esc(s.title ? s.title + ' · ' : '')}bloque × ${s.n}</text></g>` +
+        `<text class="bt" x="${cx - BW / 2 - PAD - 8}" y="${top + 19}">${esc(s.title ? s.title + ' · ' : '')}${esc(from)}${from ? '×' : 'bloque ×'} ${s.n}</text></g>` +
         `<line class="edge" x1="${cx}" y1="${top}" x2="${cx}" y2="${top + 28}" marker-end="url(#ah-${ctx.uid})"/>` +
         `<line class="edge" x1="${cx}" y1="${inner.y}" x2="${cx}" y2="${top + h}"/>` + inner.svg;
       if (s.anchor) ctx.anchors[s.anchor] = { x: cx + BW / 2 + PAD + 18, y: top + h / 2 };
@@ -220,18 +258,29 @@ function drawColumn(steps, cx, y, ctx) {
         `<path d="M${cx - 5} ${cy}h10M${cx} ${cy - 5}v10"/></g>`;
       y = top + 18; prevBottom = y; continue;
     }
-    const top = y + (prevBottom === null ? 0 : GAP);
+    let top = y + (prevBottom === null ? 0 : GAP);
     arrow(top);
-    const h = nodeHeight(s), x = cx - BW / 2;
+    let h = nodeHeight(s);
+    const x = cx - BW / 2;
+    if (s.capsule) {   // un modelo propio entrenado aparte, metido como pieza de este
+      svg += `<g class="capsule k-w2v"><title>${esc(tip('w2v'))}</title><a href="${s.capsule.href}">` +
+        `<rect x="${x - 8}" y="${top}" width="${BW + 16}" height="${h}" rx="10"/>` +
+        `<text class="ct" x="${x}" y="${top + 15}">modelo ${esc(s.capsule.name)} · pre-entrenado aparte ↗</text></a></g>`;
+      top += 22; h = BH;
+    }
     const d = ctx.diff(s.key, sig(s));
-    svg += `<g class="node k-${s.kind}${d ? ' diff' : ''}"><title>${esc(KIND[s.kind])}</title>` +
+    const isNew = ctx.swapped && ctx.swapped.includes(s.key);
+    svg += `<g class="node k-${s.kind}${d ? ' diff' : ''}"><title>${esc(tip(s.kind))}</title>` +
       `<rect class="nb" x="${x}" y="${top}" width="${BW}" height="${h}" rx="7"/>` +
       (d ? `<text class="neq" x="${x - 8}" y="${top + 17}" text-anchor="end">≠</text>` : '') +
       `<text class="lb" x="${cx}" y="${top + 17}" text-anchor="middle">${esc(s.label)}</text>` +
       (s.sub ? `<text class="sb" x="${cx}" y="${top + 32}" text-anchor="middle">${esc(s.sub)}</text>` : '');
+    if (isNew) svg += `<g class="pill new"><rect x="${x + 4}" y="${top - 8}" width="44" height="16" rx="8"/>` +
+      `<text x="${x + 26}" y="${top + 4}" text-anchor="middle">nuevo</text></g>`;
     if (s.pill) svg += `<g class="pill"><rect x="${x + BW - 44}" y="${top - 8}" width="40" height="16" rx="8"/>` +
       `<text x="${x + BW - 24}" y="${top + 4}" text-anchor="middle">${esc(s.pill)}</text></g>`;
     if (s.t === 'glu') svg += gluInner(cx, top + 40);
+    if (s.t === 'attnx') svg += attnInner(s, cx, top + 40);
     if (s.t === 'moe') svg += moeInner(s, cx, top + 38, ctx);
     svg += '</g>';
     if (s.target) ctx.links.push({ from: s.target, x: x, y: top + h / 2 });
@@ -246,6 +295,22 @@ function gluInner(cx, y) {
   return mini(x0, 'SiLU(W₁x)') + `<text class="op" x="${x0 + w + g / 2}" y="${y + 17}" text-anchor="middle">⊙</text>` +
     mini(x0 + w + g, 'W₃x') + `<text class="op" x="${x0 + 2 * w + g + 12}" y="${y + 17}" text-anchor="middle">→</text>` +
     mini(x0 + 2 * w + 2 * g + 10, 'W₂');
+}
+
+// atención por dentro (Vaswani et al. 2017 §3.2): proyecciones, producto punto escalado, máscara, softmax y mezcla de V
+function attnInner(s, cx, y) {
+  const mini = (x, w, t, cls = 'mini') => `<rect class="${cls}" x="${x}" y="${y}" width="${w}" height="20" rx="4"/>` +
+    `<text class="mt" x="${x + w / 2}" y="${y + 14}" text-anchor="middle">${t}</text>`;
+  const x0 = cx - (BW - 20) / 2, w3 = (BW - 20 - 12) / 3;
+  const src = s.cross ? ['W_Q·x', 'W_K·enc', 'W_V·enc'] : ['W_Q·x', 'W_K·x', 'W_V·x'];
+  let g = '';
+  src.forEach((t, i) => { g += mini(x0 + i * (w3 + 6), w3, t + (s.rope && i < 2 ? ' ⟲' : '')); });
+  const row = (dy, t) => { y += dy; g += mini(x0, BW - 20, t); };
+  row(24, `QKᵀ / √${s.hd}${s.mask ? ' + máscara causal' : ''}`);
+  row(24, 'softmax por fila → pesos');
+  row(24, `pesos · V, por cabeza → concat → W_O`);
+  if (s.rope) g += `<text class="sb" x="${cx}" y="${y + 34}" text-anchor="middle">⟲ = rotación RoPE según la posición</text>`;
+  return g;
 }
 
 function moeInner(s, cx, y, ctx) {
@@ -288,6 +353,123 @@ function signatures(m) {
   return map;
 }
 
+// ---------- dónde están los parámetros ----------
+// Cuenta exacta según el código de los notebooks (atención sin sesgo salvo Vero; FFN ReLU con sesgo; SwiGLU sin sesgo;
+// salida atada con sesgo). Coincide con model.count_params() de cada notebook: lo comprueba check() abajo.
+function paramParts(m) {
+  const { d, ff, layers: L } = m, V = m.vocab;
+  const norm = m.norm === 'rms' ? d : 2 * d;
+  const attn = 4 * d * d + (m.encdec ? 4 * d : 0);
+  const ffn1 = m.act === 'swiglu' ? 3 * d * ff : 2 * d * ff + ff + d;
+  const E = m.moe ? m.moe.experts : 1;
+  const parts = { emb: V * m.table + (m.table !== d ? m.table * d + d : 0), attn: 0, norm: 0, ffn: 0, router: 0,
+    out: m.out === 'tied' ? V + (m.table !== d ? d * m.table : 0) : d * V + V };
+  if (m.encdec) {
+    parts.attn = L * attn * 3; parts.norm = L * norm * 5; parts.ffn = L * ffn1 * 2;
+  } else {
+    parts.attn = L * attn; parts.norm = L * 2 * norm + (m.finalNorm ? norm : 0);
+    parts.ffn = L * ffn1 * E; parts.router = m.moe ? L * d * E : 0;
+  }
+  const total = Object.values(parts).reduce((a, b) => a + b, 0);
+  return { parts, total, active: total - (E - 1) * L * ffn1 };
+}
+
+const PART = [['emb', 'emb', 'embedding'], ['attn', 'attn', 'atención'], ['norm', 'ln', 'normas'],
+  ['ffn', 'ffn', 'FFN'], ['router', 'moe', 'router'], ['out', 'out', 'salida']];
+
+function paramBar(m) {
+  const { parts, total, active } = paramParts(m);
+  const ffnKind = m.moe ? 'moe' : m.act === 'swiglu' ? 'glu' : 'ffn';
+  const seg = PART.filter(([k]) => parts[k]).map(([k, kind, name]) => {
+    kind = k === 'ffn' ? ffnKind : k === 'norm' ? m.norm : kind;
+    const pct = parts[k] / total * 100;
+    const label = k === 'ffn' && m.moe ? `${m.moe.experts} expertos` : name;
+    return { k, kind, pct, label, n: parts[k] };
+  });
+  const bar = seg.map(x => `<span class="k-${x.kind}" style="width:${x.pct}%" title="${x.label}: ${fmt(x.n)} (${x.pct.toFixed(1).replace('.', ',')} %)"></span>`).join('');
+  const leg = seg.filter(x => x.pct >= 1).map(x => `<span class="k-${x.kind}">${x.label} ${Math.round(x.pct)} %</span>`).join('');
+  const act = m.moe ? ` · <b>${short(active)}</b> activos por token (${Math.round(active / total * 100)} %): el router usa 1 experto de ${m.moe.experts}` : '';
+  return `<div class="pbar-wrap"><div class="meta">Dónde están los ${m.approx ? '~' : ''}${short(total)} parámetros${act}</div>` +
+    `<div class="pbar">${bar}</div><div class="legend small">${leg}</div></div>`;
+}
+
+// ---------- forma: ancho contra profundidad ----------
+// Misma escala para todos los modelos: el ancho del rectángulo es d_model y el alto, el número de capas.
+const depth = m => m.encdec ? m.layers * 2 : m.layers;
+const SX = 200 / 768, SY = 9;
+
+function shapeGlyph(m) {
+  const w = m.d * SX, L = depth(m), h = L * SY, W = 220, H = 12 * SY + 4;
+  let g = '';
+  for (let i = 0; i < L; i++) g += `<rect class="layer${m.encdec && i < m.layers ? ' enc' : ''}" x="${(W - w) / 2}" y="${H - (i + 1) * SY}" width="${w}" height="${SY - 2}" rx="1.5"/>`;
+  return `<div class="shape"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Forma: ancho ${m.d}, ${L} capas">${g}</svg>` +
+    `<span class="meta">forma · ancho ${m.d} × ${L} capas${m.encdec ? ' (6 encoder + 6 decoder)' : ''} · d/L = ${Math.round(m.d / L)}</span></div>`;
+}
+
+// mapa de todos los modelos: cada rayo desde el origen es una proporción d/L fija
+function shapeMap(a, b) {
+  const W = 600, H = 240, l = 40, r = 60, t = 12, bo = 34;
+  const x = d => l + d / 800 * (W - l - r), y = L => H - bo - L / 13 * (H - t - bo);
+  const groups = new Map();
+  for (const m of MODELS) {
+    const k = `${m.d}x${depth(m)}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(m);
+  }
+  let g = '';
+  for (const q of [16, 32, 64, 128]) {   // rayos de proporción constante
+    const L = Math.min(13, 800 / q), d = L * q;
+    g += `<line class="ray" x1="${x(0)}" y1="${y(0)}" x2="${x(d)}" y2="${y(L)}"/><text class="sb" x="${x(d) + 3}" y="${y(L) + (L >= 13 ? 10 : -3)}">d/L=${q}</text>`;
+  }
+  for (const v of [0, 200, 400, 600, 800]) g += `<text class="sb" x="${x(v)}" y="${H - bo + 14}" text-anchor="middle">${v}</text>`;
+  for (const v of [0, 4, 8, 12]) g += `<text class="sb" x="${l - 6}" y="${y(v) + 3}" text-anchor="end">${v}</text>`;
+  g += `<text class="sb" x="${(W + l) / 2}" y="${H - 4}" text-anchor="middle">ancho d_model →</text>` +
+    `<text class="sb" transform="translate(11 ${(H - bo) / 2}) rotate(-90)" text-anchor="middle">capas →</text>`;
+  const placed = [];   // etiquetas ya puestas, para no encimarlas
+  const free = (x1, x2, ly) => !placed.some(p => Math.abs(p.y - ly) < 11 && x1 < p.x2 && x2 > p.x1);
+  for (const ms of [...groups.values()].sort((p, q) => p[0].d - q[0].d)) {
+    const m = ms[0], hot = ms.includes(a) ? 'a' : ms.includes(b) ? 'b' : '';
+    const fams = [...new Set(ms.map(z => z.family))].join(', ');
+    const label = fams + (ms.length > 1 ? ` (${ms.length})` : ''), px = x(m.d), py = y(depth(m));
+    let ly = py + 4;
+    const lw = label.length * (hot ? 7 : 6) + 6;
+    while (!free(px + 8, px + 8 + lw, ly)) ly += 12;
+    placed.push({ x1: px + 8, x2: px + 8 + lw, y: ly });
+    g += `<g class="pt ${hot}"><title>${esc(ms.map(z => z.name).join(', '))}: ancho ${m.d}, ${depth(m)} capas</title>` +
+      `<circle cx="${x(m.d)}" cy="${y(depth(m))}" r="${hot ? 6 : 4}"/>` +
+      (ly !== py + 4 ? `<line class="lead" x1="${px + 3}" y1="${py + 3}" x2="${px + 7}" y2="${ly - 3}"/>` : '') +
+      `<text x="${px + 8}" y="${ly}">${esc(label)}</text></g>`;
+  }
+  return `<svg class="arch shapemap" viewBox="0 0 ${W} ${H}" role="img" aria-label="Ancho contra profundidad de todos los modelos">${g}</svg>`;
+}
+
+// ---------- resultados (benchmarks.json) ----------
+let BENCH = {};
+const METRICS = [   // [clave, nombre, menor es mejor, formato]
+  ['test_bpb', 'bits/byte WikiText', true, x => x.toFixed(3)],
+  ['fineweb_bpb', 'bits/byte FineWeb', true, x => x.toFixed(3)],
+  ['test_word_ppl', 'perplejidad por palabra', true, x => x.toFixed(0)],
+  ['test_acc', 'acierto siguiente token', false, x => (x * 100).toFixed(1) + ' %'],
+  ['lambada_acc', 'LAMBADA', false, x => (x * 100).toFixed(1) + ' %'],
+  ['blimp', 'BLiMP (gramática)', false, x => (x * 100).toFixed(1) + ' %'],
+  ['commonsense', 'sentido común (4 tests)', false, x => (x * 100).toFixed(1) + ' %'],
+];
+const benchOf = m => BENCH[BENCH_ID[m.id] || m.id];
+
+function results(a, b) {
+  const ra = benchOf(a), rb = b && benchOf(b);
+  if (!ra && !rb) return '<p class="meta">Sin resultados de benchmark todavía.</p>';
+  const ms = METRICS.filter(([k]) => (ra && ra[k] != null) || (rb && rb[k] != null));
+  const cell = (r, o, [k, , low, f]) => {
+    if (!r || r[k] == null) return '<td>—</td>';
+    const win = o && o[k] != null && r[k] !== o[k] && (low ? r[k] < o[k] : r[k] > o[k]);
+    return `<td${win ? ' class="win"' : ''}>${f(r[k])}</td>`;
+  };
+  const head = `<tr><th></th><th>${esc(a.name)}</th>${b ? `<th>${esc(b.name)}</th>` : ''}</tr>`;
+  return `<table class="arch-table">${head}${ms.map(m => `<tr><td>${m[1]}${m[2] ? ' ↓' : ' ↑'}</td>${cell(ra, rb, m)}${b ? cell(rb, ra, m) : ''}</tr>`).join('')}</table>` +
+    `<p class="meta">↓ menor es mejor · ↑ mayor es mejor · en negrita, el mejor de los dos. Mismo conjunto de test para todos (ver pestaña Lenguaje).</p>`;
+}
+
 // ---------- tabla de hiperparámetros ----------
 const dec = x => String(x).replace('.', ',');
 function rows(m) {
@@ -328,7 +510,8 @@ function card(m, other) {
   if (other) { const o = signatures(other); diff = (k, s) => o.get(k) !== s; }
   return `<article class="card arch-card${m.encdec ? ' wide' : ''}"><header><b>${esc(m.name)}</b><span class="tag">${esc(m.family)}</span></header>` +
     `<p class="meta">${esc(m.change)} · <a href="${NB}${m.nb}">notebook</a></p>` +
-    `<div class="arch-svg">${diagram(m, diff)}</div></article>`;
+    (BASE[m.id] && !inherited(m).swapped.length ? `<p class="meta"><b>Arquitectura idéntica a ${esc(byId(BASE[m.id]).name)}</b>: lo que cambia es el entrenamiento o los datos.</p>` : '') +
+    shapeGlyph(m) + `<div class="arch-svg">${diagram(m, diff)}</div>${paramBar(m)}</article>`;
 }
 
 function table(a, b) {
@@ -351,6 +534,8 @@ function render() {
   $('arch-diagrams').className = b ? 'arch-grid two' : 'arch-grid';
   $('arch-diagrams').innerHTML = card(a, b) + (b ? card(b, a) : '');
   $('arch-table').innerHTML = table(a, b);
+  $('arch-results').innerHTML = results(a, b);
+  $('arch-shape').innerHTML = shapeMap(a, b);
   if (location.hash.startsWith('#arquitecturas')) history.replaceState(null, '', `#arquitecturas?a=${a.id}${b ? `&b=${b.id}` : ''}`);
 }
 
@@ -366,9 +551,21 @@ function init() {
     $('arch-a').value = b; $('arch-b').value = a; render();
   });
   $('arch-legend').innerHTML = [['emb', 'embedding / salida'], ['pe', 'posición'], ['ln', 'LayerNorm'], ['rms', 'RMSNorm'],
-    ['attn', 'atención'], ['ffn', 'FFN ReLU'], ['glu', 'SwiGLU'], ['moe', 'MoE']]
-    .map(([k, t]) => `<span class="k-${k}">${t}</span>`).join('');
+    ['attn', 'atención'], ['ffn', 'FFN ReLU'], ['glu', 'SwiGLU'], ['moe', 'MoE'], ['w2v', 'modelo dentro del modelo']]
+    .map(([k, t]) => `<a class="k-${k}" href="${REF[k][1]}" title="${esc(tip(k))}">${t}</a>`).join('');
+  $('arch-detail').addEventListener('change', e => { DETAIL = e.target.checked; render(); });
   render();
+  fetch('benchmarks.json').then(r => r.json()).then(d => {
+    BENCH = Object.fromEntries(d.models.map(m => [m.id, m])); render();
+  }).catch(() => {});
 }
 
-init();
+// el catálogo debe dar exactamente los parámetros que reporta cada notebook
+export function check() {
+  return MODELS.filter(m => !m.approx).map(m => {
+    const p = paramParts(m);
+    return [m.id, p.total === m.params && (!m.active || p.active === m.active), p.total, m.params, p.active, m.active];
+  });
+}
+
+if (typeof document !== 'undefined') init();

@@ -30,11 +30,12 @@
     "nota": "terminado: val 1.1695 bits/byte (Biscay v3: 1.2133). resume-schiphol_v2 llegó al límite de 1000 archivos en el tramo 41: los tramos 41-106 quedaron solo en el backup local; pesos finales en el release weights-schiphol_v2"
   },
   "vero_v0": {
-    "ultimo_tramo": 0,
+    "ultimo_tramo": 8,
     "total_tramos": 1000,
-    "estado": "en curso",
+    "estado": "pausado",
     "release": "resume-vero_v0",
     "pc": "LAPTOP-UKQQ2NP8",
-    "fecha": "2026-12-24T16:18:49-03:00"
+    "fecha": "2026-12-24T18:06:43-03:00",
+    "ultimo_subido": null
   }
 }

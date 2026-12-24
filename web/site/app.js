@@ -524,7 +524,14 @@ function compressChart(box, models) {
         tip(gh, `<b>${esc(m.title)}</b> (parámetros totales)<br>${paramsText(m)}`); grp.appendChild(gh);
       }
       grp.insertAdjacentHTML('beforeend', `<path d="M0,0${SHAPES[fi]}" transform="translate(${X(m)},${y}) scale(${Z * MARK_SCALE * (0.5 + 0.7 * t)})" fill="var(--c)" fill-opacity="${0.3 + 0.7 * t}" stroke="var(--c)" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
-      if (fam.length > 1) grp.insertAdjacentHTML('beforeend', `<text x="${X(m) - 13}" y="${y + 4}" text-anchor="end" font-size="11">v${versionOf(m)}</text>`);   // versión: para seguir la trayectoria
+      if (fam.length > 1) {   // versión, para seguir la trayectoria: al lado con más aire, lejos de las líneas hacia los otros puntos
+        const dirs = fam.filter(o => o !== m).map(o => Math.atan2(Y(val(o)) - y, X(o) - X(m)));
+        const sides = [[Math.PI, X(m) - 13, y + 4, 'end'], [-Math.PI / 2, X(m), y - 12, 'middle'], [Math.PI / 2, X(m), y + 19, 'middle'], [0, X(m) + 13, y + 4, 'start']]
+          .filter(([a, x]) => !(a === Math.PI && x - 14 < L + 6) && !(a === 0 && m === last));   // ni sobre el eje y ni sobre la etiqueta de la familia
+        const room = a => Math.min(...dirs.map(d => Math.abs(Math.atan2(Math.sin(a - d), Math.cos(a - d)))));
+        const [, lx, ly, anchor] = sides.reduce((b, c) => room(c[0]) > room(b[0]) + 1e-6 ? c : b);
+        grp.insertAdjacentHTML('beforeend', `<text x="${lx}" y="${ly}" text-anchor="${anchor}" font-size="11">v${versionOf(m)}</text>`);
+      }
       const hit = document.createElementNS(SVGNS, 'circle');
       Object.entries({ cx: X(m), cy: y, r: 14, fill: 'transparent' }).forEach(([a, b]) => hit.setAttribute(a, b));
       tip(hit, `<b>${esc(m.title)}</b><br>${val(m).toFixed(3)} bytes/bit (WikiText ${(1 / m.test_bpb).toFixed(3)} · FineWeb ${(1 / m.fineweb_bpb).toFixed(3)})<br>${paramsText(m)}`);

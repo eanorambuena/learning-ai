@@ -9,6 +9,8 @@ Idea:
   `python -m nlp_lib.resume podar <modelo>`, que deja los últimos KEEP_CHUNKS tramos. GitHub admite
   como máximo 1000 archivos por release (~40 tramos de 25 shards): pasado eso, la subida falla y el
   backup local sigue al día. Desde otro PC se baja el último (meta.json) y se retoma igual.
+  Excepción: un entrenamiento con muchos tramos (Vero: 1000) pasa `keep=N` a make_callbacks y el release
+  se poda solo tras cada subida, dejando los últimos N tramos; si no, se llenaría hacia el tramo ~100.
 - Los datos dependen solo del step (orden fijo + aleatorio stateless por step), así que retomar
   da exactamente los mismos batches que sin corte.
 """
@@ -173,6 +175,36 @@ def fetch_weights(name, ckpt_dir):
     return r.returncode == 0
 
 
+def upload_extra(name, path, prefix):
+    """Sube un .weights.h5 sin optimizador, troceado, al release resume-<name> como <prefix>.partK.h5. El prefijo no
+    debe tener '_e' (así `podar` no lo toma por un tramo y no lo borra). True si se subió."""
+    assert '_e' not in prefix, prefix
+    stage = tempfile.mkdtemp(prefix=f'{name}_extra_')
+    try:
+        parts = save_sharded(path, stage, prefix, keep_optimizer=False)
+        if _gh('release', 'view', f'resume-{name}', check=False).returncode != 0:
+            ReleaseSync(name, '')._ensure_release()
+        r = _gh('release', 'upload', f'resume-{name}', *parts, '--clobber', check=False)
+        print(f'[release] {prefix} ' + ('subido' if r.returncode == 0 else f'NO subido: {r.stderr.strip()[:200]}'), flush=True)
+        return r.returncode == 0
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+
+
+def fetch_extra(name, prefix, out_path):
+    """Baja <prefix>.partK.h5 del release resume-<name> y los une en out_path. True si quedó disponible."""
+    stage = tempfile.mkdtemp(prefix=f'{name}_extra_')
+    try:
+        if _gh('release', 'download', f'resume-{name}', '-p', f'{prefix}.part*.h5', '-D', stage, check=False).returncode != 0:
+            return False
+        if not any(f.startswith(prefix + '.part') for f in os.listdir(stage)):
+            return False
+        merge_shards(stage, prefix, out_path)
+        return True
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+
+
 class ReleaseSync:
     """Sube el backup local (pesos + AdamW + epoch) troceado a un GitHub Release, en segundo plano.
 
@@ -181,9 +213,9 @@ class ReleaseSync:
     declara. No se borra ningún tramo: el release es el respaldo de todo el entrenamiento.
     """
 
-    def __init__(self, name, backup_dir, enabled=True):
+    def __init__(self, name, backup_dir, enabled=True, keep=None):
         self.tag = f'resume-{name}'
-        self.name, self.backup_dir, self.enabled = name, backup_dir, enabled
+        self.name, self.backup_dir, self.enabled, self.keep = name, backup_dir, enabled, keep
         self._thread = None
         self.last_uploaded_epoch = None
 
@@ -211,8 +243,16 @@ class ReleaseSync:
             print(f'\n[release] tramo {epoch} subido a {self.tag} ({len(parts)} shards)', flush=True)
         except Exception as e:
             print(f'\n[release] fallo la subida del tramo {epoch}: {e}', flush=True)
+            return
         finally:
             shutil.rmtree(stage, ignore_errors=True)
+        if self.keep:   # solo tras una subida completa: el tramo recién subido siempre queda
+            try:
+                old, kept = prune_release(self.tag, keep=self.keep, upto=epoch)
+                if old:
+                    print(f'\n[release] podados {len(old)} tramos viejos de {self.tag}; quedan {kept[0]}..{kept[-1]}', flush=True)
+            except Exception as e:
+                print(f'\n[release] no se pudo podar {self.tag} (no afecta la subida): {e}', flush=True)
 
     def _assets(self):
         """[{name, apiUrl}] del release. `gh release view --json` falla con releases grandes (devolvía vacío con
@@ -345,11 +385,12 @@ def stop_file(name):
     return os.path.join('checkpoints', name, 'STOP')
 
 
-def make_callbacks(keras, name, backup_dir, sync=True, total=None):
+def make_callbacks(keras, name, backup_dir, sync=True, total=None, keep=None):
     """BackupAndRestore (cada tramo) + subida al release + training.lock.json.
     `total` = tramos de la corrida completa (TOTAL_CHUNKS): distingue 'terminado' de 'pausado'
-    cuando se corta antes con STOP_AT_CHUNK. Devuelve (callbacks, release_sync, epoch_inicial)."""
-    rs = ReleaseSync(name, backup_dir, enabled=sync)
+    cuando se corta antes con STOP_AT_CHUNK. `keep` = tramos que deja el release (None: todos).
+    Devuelve (callbacks, release_sync, epoch_inicial)."""
+    rs = ReleaseSync(name, backup_dir, enabled=sync, keep=keep)
 
     def _lock(fn, *a, **k):   # el lock es opcional: un fallo (sin git, sin red, permisos) solo se avisa
         if not sync:

@@ -42,6 +42,8 @@ function prefetchPlan() {
   return { all: false, workers: 1 };
 }
 
+// Solo en la pestaña Lenguaje: bajar y compilar cientos de MB desde las otras pestañas trababa la página en el celular.
+const lenguajeVisible = () => !$('#tab-lenguaje').hidden;
 async function prefetch() {
   const idle = () => new Promise(r => (window.requestIdleCallback || setTimeout)(r, { timeout: 2000 }));
   const checked = m => $(`input[value="${m.id}"]`)?.checked ? 0 : 1;
@@ -51,7 +53,7 @@ async function prefetch() {
     .sort((a, b) => checked(a) - checked(b) || age.get(b.id) - age.get(a.id));
   const worker = async () => {
     for (let meta; (meta = queue.shift());) {
-      while (running) await new Promise(r => setTimeout(r, 500));
+      while (running || !lenguajeVisible()) await new Promise(r => setTimeout(r, 500));
       await idle();
       try {
         const entry = await load(meta);
@@ -691,7 +693,7 @@ async function benchmarks() {
 
 async function main() {
   benchmarks();
-  $('#status').textContent = `TF.js ${tf.version.tfjs} · backend ${tf.getBackend()}`;
+  tf.ready().then(() => { $('#status').textContent = `TF.js ${tf.version.tfjs} · backend ${tf.getBackend()}`; });
   showCacheStatus();
   metas = await (await fetch('models/models.json', { cache: 'no-cache' })).json();
   const grid = $('#models');

@@ -63,7 +63,7 @@ const MODELS = [
   { ...biscay, id: 'biscay_es', name: 'Biscay-ES', nb: '33_biscay_es_38Mparams.ipynb', params: 38061312,
     data: 'Wikipedia en español', status: 'entrenado', change: 'Biscay v1 en español.' },
   { ...biscay, id: 'schiphol', name: 'Schiphol v1', family: 'Schiphol', nb: '34_schiphol63Mparams.ipynb',
-    d: 768, heads: 12, ff: 3072, params: 63e6, approx: true, data: 'WikiText-103 + FineWeb-Edu', status: 'detenido',
+    d: 768, table: 768, heads: 12, ff: 3072, params: 62979584, data: 'WikiText-103 + FineWeb-Edu', status: 'detenido',
     change: 'd_model 768 y FFN 4× como el Transformer Base (~63M). Se detuvo porque la loss se estancó en ~6,0: learning rate y warmup demasiado agresivos para ese ancho.' },
   { ...biscay3, id: 'biscay_v3', name: 'Biscay v3', nb: '35_biscay_v3_38Mparams_rope_rmsnorm_swiglu.ipynb', params: 38029952,
     data: 'igual que Biscay v2', status: 'entrenado',
@@ -76,7 +76,7 @@ const MODELS = [
     change: 'Schiphol v2 con 12 experts por layer: ~254M parámetros totales y el mismo cómputo por token (~38M activos).' },
   { id: 'vero_v0', name: 'Vero v0', family: 'Vero', nb: '36_vero_v0_attention_is_all_you_need.ipynb', encdec: true,
     tokens: 'bpe', vocab: 37000, window: 128, d: 512, table: 512, scale: true, layers: 6, heads: 8, ff: 2048, act: 'relu',
-    norm: 'ln', normPos: 'post', pos: 'sin', out: 'tied', dropout: 0.1, params: 65e6, approx: true,
+    norm: 'ln', normPos: 'post', pos: 'sin', out: 'tied', dropout: 0.1, params: 63e6, approx: true,
     data: 'en→es: Europarl, News Commentary y ONU (4,5M pares)', status: 'entrenando',
     change: 'Traductor: réplica literal del Transformer Base de Attention Is All You Need. Encoder y decoder de 6 layers post-norm, cross-attention en el decoder, un embedding compartido ×√d con weight tying al output, label smoothing 0,1, teacher forcing y beam search 4.' },
 ];
@@ -139,8 +139,8 @@ function attnBox(m, key = 'attn', label = 'Causal self-attention', { mask = true
 function ffnStep(m) {
   if (m.moe) return { t: 'moe', key: 'ffn', kind: 'moe', m, w: m.d, wm: m.ff,
     label: `MoE · ${m.moe.experts} experts SwiGLU · top-${m.moe.top}`,
-    sub: `cada expert ${m.d}→${m.ff}→${m.d} · capacity factor ${dec(m.moe.cap)}`,
-    foot: `load-balancing loss ${dec(m.moe.aux)} · router z-loss 1e-3` };
+    sub: `cada expert ${m.d}→${m.ff}→${m.d} · hidden ${m.moe.experts} × ${m.ff} = ${fmt(m.moe.experts * m.ff)}, activo ${fmt(m.moe.top * m.ff)} por token`,
+    foot: `capacity factor ${dec(m.moe.cap)} · load-balancing loss ${dec(m.moe.aux)} · router z-loss 1e-3` };
   if (m.act === 'swiglu') return { t: 'hex', key: 'ffn', kind: 'glu', w: m.d, wm: m.ff,
     label: `SwiGLU · ${m.d}→${m.ff}→${m.d}`, sub: 'W₂(SiLU(W₁x) ⊙ W₃x) · sin bias' };
   return { t: 'hex', key: 'ffn', kind: 'ffn', w: m.d, wm: m.ff, label: `FFN ReLU · ${m.d}→${m.ff}→${m.d}`,
@@ -225,6 +225,10 @@ function columns(m) {
 // Ancho a escala: cada caja mide K px por dimensión, con la misma K para los dos modelos que se comparan. Así un modelo
 // más ancho se ve más ancho, una FFN se abre de d_model a ff, y un MoE de 8 experts es 8 FFN lado a lado.
 const BW = 236, BH = 40, GAP = 16, PAD = 14, HEAD = 30, BP = 26, EGAP = 4;
+// PLY: desfase de cada capa apilada detrás de un block (la profundidad sale de s.n). KMIN: escala mínima; en pantallas
+// angostas el diagrama se desliza antes que achicar tanto las cajas que el texto parezca ser su ancho.
+const PLY = 4, KMIN = 0.06;
+const stack = s => s && s.t === 'block' ? (s.n - 1) * PLY : 0;
 let K = 0.4;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const sig = s => JSON.stringify([s.label, s.sub, s.foot, s.n, s.title]);
@@ -235,14 +239,14 @@ const isNorm = s => s.kind === 'ln' || s.kind === 'rms';
 function boxW(s) {
   if (!s.w) return tw(s.label) + 24;   // entrada/salida: no está a escala
   if (s.t === 'moe') { const E = s.m.moe.experts; return E * s.wm * K + (E - 1) * EGAP + 12; }
-  const w = Math.max(s.w, s.wm || 0, s.w2 || 0) * K;
-  return s.t === 'attnx' ? Math.max(w, BW) : w;
+  return Math.max(s.w, s.wm || 0, s.w2 || 0) * K;
 }
 
 // ancho que ocupa un nodo, con el texto que se sale de una caja angosta
 function ext(s) {
   let e = Math.max(boxW(s), tw(s.label) + 10, tw(s.sub, 5.7) + 10, tw(s.foot, 5.7) + 10);
   if (s.capsule) e = Math.max(e, tw(capText(s), 5.6) + 24);
+  if (s.t === 'attnx') e = Math.max(e, BW + 8);
   return e;
 }
 
@@ -251,7 +255,7 @@ function nodeH(s) {
   if (s.t === 'add') return 18;
   if (s.capsule) return BH + 30;
   if (s.t === 'moe') return 148;
-  if (s.t === 'attnx') return s.rope ? 154 : 138;
+  if (s.t === 'attnx') return s.rope ? 164 : 148;
   if (s.t === 'hex') return 46;
   return isNorm(s) && !s.sub ? 26 : BH;
 }
@@ -275,7 +279,8 @@ function align(A, B) {
 
 const kindOf = r => (r.a || r.b).t;
 const gapBefore = (r, first) => { const t = kindOf(r); return t === 'res' ? 0 : t === 'add' ? GAP / 2 : first ? 0 : GAP; };
-const rowH = r => r.inner ? HEAD + rowsH(r.inner) + PAD : Math.max(nodeH(r.a), nodeH(r.b));
+const blockH = r => HEAD + rowsH(r.inner) + PAD;   // alto de una capa del block
+const rowH = r => r.inner ? blockH(r) + Math.max(stack(r.a), stack(r.b)) : Math.max(nodeH(r.a), nodeH(r.b));
 function rowsH(rows) {
   let y = 0, first = true;
   for (const r of rows) { y += gapBefore(r, first) + rowH(r); if (kindOf(r) !== 'res') first = false; }
@@ -286,7 +291,7 @@ const blockTitle = s => s.base
   ? `${s.base.swapped.length ? '' : '= '}block de ${s.base.name}${s.base.swapped.length ? ', con un cambio' : ''} · × ${s.n}`
   : `${s.title ? s.title + ' ' : ''}block × ${s.n}`;
 const blockW = (r, side) => Math.max(innerExt(r.inner, side) + 2 * BP, tw(blockTitle(r[side]), 6.4) + 24);
-const colW = (rows, side) => Math.max(0, ...rows.map(r => !r[side] ? 0 : r.inner ? blockW(r, side) : ext(r[side])));
+const colW = (rows, side) => Math.max(0, ...rows.map(r => !r[side] ? 0 : r.inner ? blockW(r, side) + 2 * stack(r[side]) : ext(r[side])));
 
 const hexPts = (cx, top, h, w, wm) => [[cx - w / 2, top], [cx + w / 2, top], [cx + wm / 2, top + h / 2], [cx + w / 2, top + h],
   [cx - w / 2, top + h], [cx - wm / 2, top + h / 2]].map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
@@ -304,7 +309,7 @@ function drawRows(rows, side, cx, y, ctx) {
     y = top0 + H;
     if (!s) continue;
     if (t === 'res') { res.push(prev === null ? top0 - 8 : prev + GAP / 2); continue; }
-    const h = r.inner ? H : nodeH(s), top = top0 + (H - h) / 2;
+    const h = r.inner ? blockH(r) + stack(s) : nodeH(s), top = r.inner ? top0 : top0 + (H - h) / 2;
     if (firstTop === null) firstTop = top;
     if (prev !== null) svg += edge(cx, prev, top - 2, ctx);
     prev = top + h;
@@ -317,13 +322,17 @@ function drawRows(rows, side, cx, y, ctx) {
     }
     const diff = ctx.compare && (!r[other] || sig(r[other]) !== sig(s));
     if (r.inner) {
-      const bw = blockW(r, side), x = cx - bw / 2;
+      const bw = blockW(r, side), x = cx - bw / 2, ch = blockH(r), deep = stack(s);
+      // una lámina por cada capa de más, detrás de la primera (la más honda se dibuja antes)
+      let plies = '';
+      for (let i = s.n - 1; i > 0; i--)
+        plies += `<rect class="ply" x="${x + i * PLY}" y="${top + i * PLY}" width="${bw}" height="${ch}" rx="12"/>`;
       const inner = drawRows(r.inner, side, cx, top + HEAD, { ...ctx, resX: innerExt(r.inner, side) / 2 + 10, swapped: s.base ? s.base.swapped : [] });
       svg += `<g class="block${diff ? ' diff' : ''}${s.base ? ' inh' : ''}"><title>Se repite ${s.n} veces: la salida de una capa es la entrada de la siguiente.${s.base ? ` Es el block de ${s.base.name}${s.base.swapped.length ? ' con un componente cambiado (marcado "nuevo")' : ', sin cambios'}.` : ''}</title>` +
-        `<rect x="${x}" y="${top}" width="${bw}" height="${h}" rx="12"/><text class="bt" x="${x + 10}" y="${top + 19}">${esc(blockTitle(s))}</text></g>` +
+        `${plies}<rect x="${x}" y="${top}" width="${bw}" height="${ch}" rx="12"/><text class="bt" x="${x + 10}" y="${top + 19}">${esc(blockTitle(s))}</text></g>` +
         edge(cx, top, (inner.firstTop ?? top + HEAD) - 2, ctx) +
-        (inner.last !== null && !s.anchor ? `<line class="edge" x1="${cx}" y1="${inner.last}" x2="${cx}" y2="${top + h}"/>` : '') + inner.svg;
-      if (s.anchor) ctx.anchors[side + ':' + s.anchor] = { x: x + bw, y: top + h / 2 };
+        (inner.last !== null && !s.anchor ? `<line class="edge" x1="${cx}" y1="${inner.last}" x2="${cx}" y2="${top + ch + deep}"/>` : '') + inner.svg;
+      if (s.anchor) ctx.anchors[side + ':' + s.anchor] = { x: x + bw + deep, y: top + ch / 2 };
       continue;
     }
     svg += drawNode(s, cx, top, h, diff, ctx);
@@ -346,16 +355,18 @@ function drawNode(s, cx, top, h, diff, ctx) {
   else if (s.t === 'hex') svg += `<polygon class="nb" points="${hexPts(cx, top, h, s.w * K, s.wm * K)}"/>` + label(s, cx, top + h / 2 - 2);
   else if (s.w2) svg += `<polygon class="nb" points="${[[cx - s.w * K / 2, top], [cx + s.w * K / 2, top], [cx + s.w2 * K / 2, top + h], [cx - s.w2 * K / 2, top + h]].map(p => p.join(',')).join(' ')}"/>` + label(s, cx, top + 17);
   else {
-    svg += `<rect class="nb" x="${x}" y="${top}" width="${w}" height="${h}" rx="${s.w ? 4 : h / 2}"/>`;
-    if (s.heads && s.t !== 'attnx' && w / s.heads >= 3)
-      for (let i = 1; i < s.heads; i++) svg += `<line class="head" x1="${x + i * w / s.heads}" y1="${top + 2}" x2="${x + i * w / s.heads}" y2="${top + h - 2}"/>`;
+    const bh = s.t === 'attnx' ? BH : h;   // con detalle, la caja mide lo mismo; el panel de abajo no está a escala
+    svg += `<rect class="nb" x="${x}" y="${top}" width="${w}" height="${bh}" rx="${s.w ? 4 : h / 2}"/>`;
+    if (s.heads && w / s.heads >= 3)
+      for (let i = 1; i < s.heads; i++) svg += `<line class="head" x1="${x + i * w / s.heads}" y1="${top + 2}" x2="${x + i * w / s.heads}" y2="${top + bh - 2}"/>`;
+    if (s.t === 'attnx') svg += `<rect class="zoom" x="${cx - BW / 2}" y="${top + BH + 4}" width="${BW}" height="${h - BH - 4}" rx="6"/>`;
     svg += label(s, cx, s.t === 'attnx' ? top + 17 : s.sub ? top + h / 2 - 2 : top + h / 2 + 4);
-    if (s.t === 'attnx') svg += attnInner(s, cx, top + 40);
+    if (s.t === 'attnx') svg += attnInner(s, cx, top + BH + 10);
   }
   if (diff) svg += `<text class="neq" x="${cx - e / 2 - 4}" y="${top + 18}" text-anchor="end">≠</text>`;
   if (ctx.swapped && ctx.swapped.includes(s.key)) svg += `<g class="pill new"><rect x="${cx - e / 2}" y="${top - 9}" width="44" height="16" rx="8"/>` +
     `<text x="${cx - e / 2 + 22}" y="${top + 3}" text-anchor="middle">nuevo</text></g>`;
-  if (s.target) ctx.links.push({ from: ctx.side + ':' + s.target, x: cx - Math.max(w, tw(s.label) + 10) / 2, y: top + h / 2 });
+  if (s.target) ctx.links.push({ from: ctx.side + ':' + s.target, x: cx - Math.max(w, tw(s.label) + 10, s.t === 'attnx' ? BW : 0) / 2, y: top + h / 2 });
   return svg + '</g>';
 }
 
@@ -402,12 +413,12 @@ function diagram(a, b, width = 900) {
   }
   const sides = b ? ['a', 'b'] : ['a'], CG = 36, MG = 56;
   // K se ajusta solo con las partes a escala: el texto no se achica, y si no cabe se sale de la caja
-  const scaled = (rows, sd) => Math.max(0, ...rows.map(r => !r[sd] ? 0 : r.inner ? scaled(r.inner, sd) + 2 * BP : r[sd].w ? boxW(r[sd]) : 0));
+  const scaled = (rows, sd) => Math.max(0, ...rows.map(r => !r[sd] ? 0 : r.inner ? scaled(r.inner, sd) + 2 * BP + 2 * stack(r[sd]) : r[sd].w ? boxW(r[sd]) : 0));
   K = 0;
   const text = Object.fromEntries(sides.map(sd => [sd, lay[sd].map(rows => colW(rows, sd))]));   // ancho del texto solo
   const total = () => 32 + sides.reduce((t, sd) => t + lay[sd].reduce((u, rows, i) => u + Math.max(scaled(rows, sd), text[sd][i]) + CG, 0), 0) - CG + (b ? MG : 0);
   K = 0.42;
-  while (total() > width && K > 0.02) K *= 0.97;
+  while (total() > width && K > KMIN) K = Math.max(KMIN, K * 0.97);
   const uid = a.id + Math.random().toString(36).slice(2, 7);
   const ctx = { uid, compare: !!b && a !== b, anchors: {}, links: [] };
   const y0 = b ? 34 : 12;
@@ -429,7 +440,7 @@ function diagram(a, b, width = 900) {
   // barra de escala
   const dim = [2048, 1024, 512, 256, 128, 64, 32].find(v => v * K <= 150) || 32, sy = maxY + 22;
   svg += `<g class="scale"><path d="M16 ${sy - 4}v8M16 ${sy}h${dim * K}M${16 + dim * K} ${sy - 4}v8"/>` +
-    `<text class="sb" x="${22 + dim * K}" y="${sy + 4}">${dim} dimensiones (todas las cajas a la misma escala)</text></g>`;
+    `<text class="sb" x="${22 + dim * K}" y="${sy + 4}">${dim} dimensiones (misma escala; las cajas punteadas no llevan escala)</text></g>`;
   const W = Math.max(x - CG + 16, 380), H = sy + 14;
   return `<svg class="arch" width="${W.toFixed(0)}" viewBox="0 0 ${W.toFixed(0)} ${H}" role="img" aria-label="Diagrama de ${esc(a.name)}${b ? ' y ' + esc(b.name) : ''}">` +
     `<defs><marker id="ah-${uid}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">` +

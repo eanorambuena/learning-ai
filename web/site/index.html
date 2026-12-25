@@ -94,8 +94,11 @@
   .arch .res { stroke-dasharray:3 3; }
   .arch .xlink { stroke:var(--k-attn); stroke-width:1.6; }
   .arch .ahp { fill:var(--mute); }
-  .arch .block rect { fill:none; stroke:var(--line); stroke-width:1.5; }
-  .arch .block.diff rect { stroke:var(--accent); stroke-dasharray:6 4; }
+  .arch .block rect { fill:var(--card); stroke:var(--line); stroke-width:1.5; }
+  .arch .block rect.ply { stroke:var(--mute); stroke-width:.7; }   /* una lámina por capa: la profundidad del block */
+  .arch .node.k-io .nb { fill:none; stroke-dasharray:2 3; }   /* entrada y salida: sin escala */
+  .arch .zoom { fill:none; stroke:var(--k); stroke-dasharray:2 3; }
+  .arch .block.diff rect:not(.ply) { stroke:var(--accent); stroke-dasharray:6 4; }
   .arch .block.diff .bt { fill:var(--accent); }
   .arch .add circle { fill:var(--card); stroke:var(--mute); } .arch .add path { stroke:var(--fg); stroke-width:1.4; }
   .arch .node { --k:var(--mute); }
@@ -127,7 +130,7 @@
   .arch-table td.win { font-weight:700; color:var(--accent); }
   svg.arch .capsule rect { fill:none; stroke:var(--k-w2v); stroke-width:1.5; stroke-dasharray:5 3; }
   svg.arch .capsule .ct { font-size:10px; fill:var(--k-w2v); font-weight:600; }
-  svg.arch .block.inh > rect { stroke-dasharray:6 3; }
+  svg.arch .block.inh > rect:not(.ply) { stroke-dasharray:6 3; }
   svg.arch .pill.new rect { fill:var(--accent); } svg.arch .pill.new text { fill:#fff; font-size:9px; font-weight:700; }
   .arch-why { margin-top:28px; } .arch-why summary { cursor:pointer; } .arch-why li { margin:6px 0; }
   footer { margin-top:30px; font-size:13px; color:var(--mute); }
@@ -316,7 +319,7 @@
   </div>
 
   <div class="tab" id="tab-arquitecturas" role="tabpanel" hidden>
-    <p class="sub">Cada diagrama sale de las celdas de hiperparámetros y del modelo de su notebook, así se ve lo que de verdad cambia entre versiones: dónde va la norm y cuál es, cómo entra el positional encoding, qué hay en la FFN. <b>El ancho de cada caja está a escala</b> (dimensiones del vector), igual para los dos modelos: un modelo más ancho se ve más ancho, la FFN se abre de d_model a su capa oculta, y un MoE de 8 experts es 8 FFN lado a lado. Al comparar, los dos van en un mismo diagrama, fila a fila, y lo que cambia queda marcado con ≠. Pasa el mouse por un componente para ver qué hace.</p>
+    <p class="sub">Cada diagrama sale de las celdas de hiperparámetros y del modelo de su notebook, así se ve lo que de verdad cambia entre versiones: dónde va la norm y cuál es, cómo entra el positional encoding, qué hay en la FFN. <b>El ancho de cada caja está a escala</b> (dimensiones del vector), igual para los dos modelos: un modelo más ancho se ve más ancho, la FFN se abre de d_model a su capa oculta, y un MoE de 8 experts es 8 FFN lado a lado (aunque cada token use uno solo). La profundidad es la pila de cada block: una lámina por layer. Las cajas punteadas no llevan escala. Al comparar, los dos van en un mismo diagrama, fila a fila, y lo que cambia queda marcado con ≠. Pasa el mouse por un componente para ver qué hace.</p>
     <div class="controls">
       <label>Modelo <select id="arch-a"></select></label>
       <label>comparar con <select id="arch-b"></select></label>

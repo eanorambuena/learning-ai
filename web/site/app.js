@@ -704,7 +704,7 @@ async function main() {
     v.textContent = i.value;
     i.addEventListener('input', () => { v.textContent = i.value; });
   }
-  document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => { $('#prompt').value = c.textContent; }));
+  document.querySelectorAll('#tab-lenguaje .chip').forEach(c => c.addEventListener('click', () => { $('#prompt').value = c.textContent; }));
   prefetch();
 }
 

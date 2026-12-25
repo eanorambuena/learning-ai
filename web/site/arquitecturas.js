@@ -439,9 +439,10 @@ function diagram(a, b, width = 900) {
   }
   // barra de escala
   const dim = [2048, 1024, 512, 256, 128, 64, 32].find(v => v * K <= 150) || 32, sy = maxY + 22;
+  const note = `${dim} dimensiones · punteado: sin escala`;
   svg += `<g class="scale"><path d="M16 ${sy - 4}v8M16 ${sy}h${dim * K}M${16 + dim * K} ${sy - 4}v8"/>` +
-    `<text class="sb" x="${22 + dim * K}" y="${sy + 4}">${dim} dimensiones (misma escala; las cajas punteadas no llevan escala)</text></g>`;
-  const W = Math.max(x - CG + 16, 380), H = sy + 14;
+    `<text class="sb" x="${22 + dim * K}" y="${sy + 4}">${note}</text></g>`;
+  const W = Math.max(x - CG + 16, 380, 22 + dim * K + tw(note, 5.9) + 8), H = sy + 14;
   return `<svg class="arch" width="${W.toFixed(0)}" viewBox="0 0 ${W.toFixed(0)} ${H}" role="img" aria-label="Diagrama de ${esc(a.name)}${b ? ' y ' + esc(b.name) : ''}">` +
     `<defs><marker id="ah-${uid}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">` +
     `<path d="M0 0L8 4L0 8z" class="ahp"/></marker></defs>${svg.replace(/@H/g, H - 26)}</svg>`;

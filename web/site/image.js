@@ -92,7 +92,7 @@ function pintar(cv, img) {  // imagen de 784 valores en un canvas de 28×28 (rec
 // --- Lienzo: lo que dibujas pasa a 28×28 como en MNIST (LeCun et al. 1998): el trazo cabe en una caja de 20×20
 // conservando la proporción y se centra por su centro de masa en la imagen de 28×28.
 const lienzo = $('#g02-lienzo'), lctx = lienzo.getContext('2d');
-function borrarLienzo() { lctx.fillStyle = '#000'; lctx.fillRect(0, 0, lienzo.width, lienzo.height); }
+function borrarLienzo() { lctx.fillStyle = '#000'; lctx.fillRect(0, 0, lienzo.width, lienzo.height); lienzo.classList.remove('dibujado'); }
 borrarLienzo();
 
 function aMnist() {
@@ -132,7 +132,8 @@ function desdeLienzo() {
 
 let dibujando = false, ultimo = null;
 const punto = e => { const r = lienzo.getBoundingClientRect(); return [(e.clientX - r.left) * lienzo.width / r.width, (e.clientY - r.top) * lienzo.height / r.height]; };
-lienzo.addEventListener('pointerdown', e => { dibujando = true; ultimo = punto(e); lienzo.setPointerCapture(e.pointerId); });
+// con algo dibujado la página no se recarga sola (ver data-ocupada en index.html)
+lienzo.addEventListener('pointerdown', e => { dibujando = true; lienzo.classList.add('dibujado'); ultimo = punto(e); lienzo.setPointerCapture(e.pointerId); });
 lienzo.addEventListener('pointermove', e => {
   if (!dibujando) return;
   const p = punto(e);

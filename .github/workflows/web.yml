@@ -66,6 +66,15 @@ jobs:
           EOF
           rm web/site/bpe.mjs check.mjs
 
+      # La dirección cambia con cada versión, para que nadie quede con la página nueva y el código antiguo guardado.
+      - name: Poner la versión en los archivos de código
+        run: |
+          v="$(git rev-parse --short HEAD)"
+          sed -i -E "s/src=\"(app|image|arquitecturas)\.js\"/src=\"\1.js?v=$v\"/" web/site/index.html
+          sed -i "s#'./bpe.js'#'./bpe.js?v=$v'#" web/site/app.js
+          test "$(grep -c "\.js?v=$v\"" web/site/index.html)" = 3
+          grep -q "bpe.js?v=$v" web/site/app.js
+
       - run: touch web/site/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3

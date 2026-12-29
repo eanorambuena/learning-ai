@@ -34,8 +34,9 @@ jobs:
       - name: Instalar TensorFlow + converter de TF.js
         # tensorflowjs pide tensorflow-decision-forests y jax, que no hacen falta (y TFDF no existe
         # para TF 2.21): se instala sin dependencias y web/tfjs_convert.py reemplaza esos imports.
+        # numpy 2.6 rompe TF 2.21 al importarlo.
         run: |
-          pip install tensorflow==2.21.0 numpy h5py setuptools==81.0.0 packaging six
+          pip install tensorflow==2.21.0 "numpy<2.6" h5py setuptools==81.0.0 packaging six
           pip install --no-deps tensorflowjs==4.22.0 tensorflow_hub==0.16.1 tf_keras==2.22.0
 
       - name: Exportar modelos

@@ -245,7 +245,7 @@ normalizado = (acierto − azar) / (1 − azar)        azar = 1 / n.º de opcion
 sentido común = promedio de los 4 normalizados     0% = azar, 100% = todo bien
 ```
 
-Azar: HellaSwag, ARC-Easy y SciQ 25% (4 opciones), PIQA 50% (2 opciones). Sin normalizar, 50% en un examen de 4 opciones (muy bueno) y 50% en uno de 2 (azar) pesaban igual. Es la fórmula del [Open LLM Leaderboard v2](https://huggingface.co/docs/leaderboards/open_llm_leaderboard/normalization), salvo que no recortamos a 0 los puntajes bajo el azar (en modelos chicos eso inflaría el promedio con ruido). Se calcula en `web/site/app.js` a partir de los cuatro puntajes de `benchmarks.json`; el `commonsense` que guarda el notebook 29 es el promedio crudo, sin normalizar.
+Azar: HellaSwag, ARC-Easy y SciQ 25% (4 opciones), PIQA 50% (2 opciones). Sin normalizar, 50% en un examen de 4 opciones (muy bueno) y 50% en uno de 2 (azar) pesaban igual. Es la fórmula del [Open LLM Leaderboard v2](https://huggingface.co/docs/leaderboards/open_llm_leaderboard/normalization), salvo que no recortamos a 0 los puntajes bajo el azar (en modelos chicos eso inflaría el promedio con ruido). Se calcula en `web/site/benchmarks.js` a partir de los cuatro puntajes de `benchmarks.json`; el `commonsense` que guarda el notebook 29 es el promedio crudo, sin normalizar.
 
 ### Depth Delusion (arXiv 2601.20994, Ene 2026)
 

@@ -96,9 +96,9 @@ nohup setsid bash .claude/skills/entrenar-modelos/scripts/run_notebook.sh 30_bis
 2. **Correr el benchmark en GPU** con `run_notebook.sh 29_benchmarks.ipynb 29.log`, que tarda ~10 min.
    - Actualiza `web/site/benchmarks.json`.
    - Métricas: WikiText-103 test en bits/byte, BLiMP y LAMBADA.
-3. **Actualizar la web** (`web/site/app.js`: listas `FUTURE` y `PENDING`; `index.html`: sección Lecciones).
+3. **Actualizar la web** (`web/site/benchmarks.js`: lista `PENDING`; `index.html`: sección Lecciones).
    - En la web, todo ranking es "mayor es mejor".
-   - Correr `node --check web/site/app.js`.
+   - Correr `node --check` en cada archivo de `web/site/*.js`.
 4. **Actualizar el roadmap** del `README.md`: tablas de las fases 2 y 3.
 5. **Commit y push.**
 

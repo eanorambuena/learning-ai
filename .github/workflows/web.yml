@@ -71,9 +71,9 @@ jobs:
         run: |
           v="$(git rev-parse --short HEAD)"
           sed -i -E "s/src=\"(app|image|arquitecturas)\.js\"/src=\"\1.js?v=$v\"/" web/site/index.html
-          sed -i "s#'./bpe.js'#'./bpe.js?v=$v'#" web/site/app.js
+          sed -i -E "s#from '\./([a-z-]+)\.js'#from './\1.js?v=$v'#" web/site/*.js
           test "$(grep -c "\.js?v=$v\"" web/site/index.html)" = 3
-          grep -q "bpe.js?v=$v" web/site/app.js
+          ! grep -nE "from '\./[a-z-]+\.js'" web/site/*.js
 
       - run: touch web/site/.nojekyll
 

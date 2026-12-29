@@ -1,5 +1,6 @@
 // Pestaña Imágenes: G01 (sin redes). Pesos en image/g01.json, que genera web/export_image.py con MNIST.
-const $ = s => document.querySelector(s);
+import { $ } from './util.js';
+
 const status = $('#g01-status');
 const sel = $('#g01-digito');
 sel.innerHTML = '<option value="-1">cualquiera</option>' +
